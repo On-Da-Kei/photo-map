@@ -1,0 +1,126 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { geoMercator, geoPath } from "d3-geo";
+import { fillFor } from "@/lib/map/scale";
+import { IDENTITY, zoomTo } from "@/lib/map/zoom";
+import type { PhotoDTO } from "@/lib/photos/repo";
+import { useTopo } from "./useTopo";
+
+export type Stats = { prefs: Record<string, number>; cities: Record<string, number>; unlocated: number };
+type PrefProps = { prefCode: string; prefName: string };
+type CityProps = { code: string; cityName: string };
+
+const W = 800, H = 900;
+
+export function JapanMap({ stats }: { stats: Stats }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const pref = params.get("pref");
+  const japan = useTopo<PrefProps>("japan", "prefs");
+  const cities = useTopo<CityProps>(pref, "cities");
+  const [pins, setPins] = useState<PhotoDTO[]>([]);
+
+  const projection = useMemo(
+    () => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], japan.fc) : null),
+    [japan.fc],
+  );
+  const path = useMemo(() => (projection ? geoPath(projection) : null), [projection]);
+
+  const selected = japan.fc?.features.find((f) => f.properties.prefCode === pref) ?? null;
+  const t = selected && path ? zoomTo(path.bounds(selected), W, H, 0.86) : IDENTITY;
+
+  useEffect(() => {
+    if (!pref) return;
+    let alive = true;
+    fetch(`/api/photos?pref=${pref}`).then((r) => (r.ok ? r.json() : [])).then((p) => alive && setPins(p));
+    return () => { alive = false; };
+  }, [pref]);
+
+  const maxPref = Math.max(0, ...Object.values(stats.prefs));
+  const maxCity = Math.max(0, ...Object.values(stats.cities));
+  const visitedPrefs = Object.keys(stats.prefs).length;
+  const visitedCities = Object.keys(stats.cities).length;
+  const prefCities = cities.fc?.features ?? [];
+  const prefVisited = prefCities.filter((c) => stats.cities[c.properties.code]).length;
+
+  const openPref = (code: string) => router.push(`/?pref=${code}`, { scroll: false });
+  const back = () => router.push("/", { scroll: false });
+
+  return (
+    <div className="relative flex min-h-dvh flex-col">
+      <header className="z-10 flex items-start justify-between gap-3 px-5 pt-[max(env(safe-area-inset-top),16px)]">
+        {selected ? (
+          <div>
+            <button onClick={back} className="text-sm underline underline-offset-4">全国にもどる</button>
+            <h1 className="mt-1 text-2xl font-bold">{selected.properties.prefName}</h1>
+            <p className="dot text-sm">{prefVisited} / {prefCities.length || "…"} 市区町村</p>
+          </div>
+        ) : (
+          <div>
+            <h1 className="dot text-lg">平成フォトマップ</h1>
+            <p className="mt-1 text-3xl font-bold leading-none">
+              <span className="dot">{visitedPrefs}</span><span className="text-base"> / 47 都道府県</span>
+            </p>
+            <p className="dot mt-1 text-sm">{visitedCities} 市区町村</p>
+          </div>
+        )}
+        {stats.unlocated > 0 && (
+          <Link href="/unlocated" className="rounded-full bg-ink px-3 py-1 text-xs text-print">
+            場所未設定 {stats.unlocated}
+          </Link>
+        )}
+      </header>
+
+      <div className="relative flex-1">
+        {japan.error && <p className="p-6 text-sm">{japan.error}。README の「地図データの準備」を実行してください。</p>}
+        {path && japan.fc && (
+          <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full touch-manipulation" role="img"
+            aria-label={selected ? `${selected.properties.prefName}の地図` : "日本地図"}>
+            <g style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.k})`, transformOrigin: "0 0", transition: "transform 600ms cubic-bezier(.3,.7,.2,1)" }}>
+              {japan.fc.features.map((f) => {
+                const code = f.properties.prefCode;
+                const isSel = code === pref;
+                return (
+                  <path key={code} d={path(f) ?? ""} vectorEffect="non-scaling-stroke"
+                    fill={pref && !isSel ? "#eef2ef" : fillFor(stats.prefs[code] ?? 0, maxPref)}
+                    stroke="var(--ink)" strokeWidth={isSel ? 1.5 : 0.6} strokeLinejoin="round"
+                    className={pref ? "" : "cursor-pointer"}
+                    onClick={pref ? undefined : () => openPref(code)}>
+                    <title>{f.properties.prefName}{stats.prefs[code] ? ` ${stats.prefs[code]}枚` : ""}</title>
+                  </path>
+                );
+              })}
+              {prefCities.map((c) => {
+                const n = stats.cities[c.properties.code] ?? 0;
+                return (
+                  <path key={c.properties.code} d={path(c) ?? ""} vectorEffect="non-scaling-stroke"
+                    fill={fillFor(n, maxCity)} stroke="var(--ink)" strokeWidth={0.5} strokeOpacity={0.6}
+                    className={n ? "cursor-pointer" : ""}
+                    onClick={n ? () => router.push(`/city/${c.properties.code}`) : undefined}>
+                    <title>{c.properties.cityName}{n ? ` ${n}枚` : ""}</title>
+                  </path>
+                );
+              })}
+              {pref && pins.map((p) => {
+                if (p.lat == null || p.lng == null) return null;
+                const xy = projection!([p.lng, p.lat]);
+                if (!xy) return null;
+                return <circle key={p.id} cx={xy[0]} cy={xy[1]} r={9 / t.k} fill="var(--print)" stroke="var(--ink)" strokeWidth={2.5 / t.k} pointerEvents="none" />;
+              })}
+            </g>
+          </svg>
+        )}
+        {!selected && visitedPrefs === 0 && japan.fc && (
+          <p className="absolute inset-x-0 bottom-32 text-center text-sm">最初の1枚を撮ると、その県に色がつきます</p>
+        )}
+      </div>
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 flex justify-center pb-[max(env(safe-area-inset-bottom),20px)]">
+        <Link href="/camera" aria-label="カメラを開く" className="shutter pointer-events-auto block" />
+      </div>
+    </div>
+  );
+}
