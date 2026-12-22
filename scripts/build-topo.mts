@@ -34,14 +34,14 @@ async function dump(file: string, prefCode?: string) {
 
 const all = join(work, "all.geojson");
 await dump(all);
-mapshaper("-i", all, "-simplify", "2%", "keep-shapes", "-dissolve", "prefCode", "copy-fields=prefName",
+mapshaper("-i", all, "-simplify", "0.5%", "keep-shapes", "-dissolve", "prefCode", "copy-fields=prefName",
   "-rename-layers", "prefs", "-o", join(outDir, "japan.json"), "format=topojson", "quantization=100000");
 
 const prefs = await sql`SELECT DISTINCT pref_code FROM municipalities ORDER BY 1`;
 for (const { pref_code } of prefs) {
   const f = join(work, `${pref_code}.geojson`);
   await dump(f, pref_code);
-  mapshaper("-i", f, "-simplify", "8%", "keep-shapes", "-filter-fields", "code,cityName",
+  mapshaper("-i", f, "-simplify", "4%", "keep-shapes", "-filter-fields", "code,cityName",
     "-rename-layers", "cities", "-o", join(outDir, `${pref_code}.json`), "format=topojson", "quantization=100000");
 }
 await sql.end();

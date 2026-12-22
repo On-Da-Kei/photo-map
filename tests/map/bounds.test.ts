@@ -17,6 +17,12 @@ test("本体の近くの島は入れる", () => {
   expect(focusBounds(f, path)).toEqual([[0, 0], [17, 10]]);
 });
 
+test("本体の対角線より離れた島は入れない（東京都の伊豆諸島で23区が小さくなるのを防ぐ）", () => {
+  // 本体の対角線は約14.1、島の中心までの距離は20
+  const f = multi(sq(0, 0, 10), sq(24, 4, 2));
+  expect(focusBounds(f, path)).toEqual([[0, 0], [10, 10]]);
+});
+
 test("写真のある場所が遠くても、それは範囲に含める", () => {
   const f = multi(sq(0, 0, 10), sq(200, 200, 1));
   expect(focusBounds(f, path, [[[200, 200], [201, 201]]])).toEqual([[0, 0], [201, 201]]);

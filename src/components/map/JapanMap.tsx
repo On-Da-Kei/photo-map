@@ -28,7 +28,11 @@ export function JapanMap({ stats }: { stats: Stats }) {
     () => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], withoutRemoteIslands(japan.fc)) : null),
     [japan.fc],
   );
-  const path = useMemo(() => (projection ? geoPath(projection) : null), [projection]);
+  // 拡大は最大40倍なので小数2桁で十分（既定の3桁より SVG が軽くなる）
+  const path = useMemo(() => (projection ? geoPath(projection).digits(2) : null), [projection]);
+  // 線の文字列は重いので、データが変わったときだけ作る（ピン取得などの再描画で作り直さない）
+  const prefD = useMemo(() => (path && japan.fc ? japan.fc.features.map((f) => path(f) ?? "") : []), [path, japan.fc]);
+  const cityD = useMemo(() => (path && cities.fc ? cities.fc.features.map((c) => path(c) ?? "") : []), [path, cities.fc]);
 
   const selected = japan.fc?.features.find((f) => f.properties.prefCode === pref) ?? null;
   // 写真のある市区町村は、本体から離れた島でも拡大範囲に入れる
@@ -86,11 +90,11 @@ export function JapanMap({ stats }: { stats: Stats }) {
           <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full touch-manipulation" role="img"
             aria-label={selected ? `${selected.properties.prefName}の地図` : "日本地図"}>
             <g style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.k})`, transformOrigin: "0 0", transition: "transform 600ms cubic-bezier(.3,.7,.2,1)" }}>
-              {japan.fc.features.map((f) => {
+              {japan.fc.features.map((f, i) => {
                 const code = f.properties.prefCode;
                 const isSel = code === pref;
                 return (
-                  <path key={code} d={path(f) ?? ""} vectorEffect="non-scaling-stroke"
+                  <path key={code} d={prefD[i]} vectorEffect="non-scaling-stroke"
                     fill={pref && !isSel ? "#eef2ef" : fillFor(stats.prefs[code] ?? 0, maxPref)}
                     stroke="var(--ink)" strokeWidth={isSel ? 1.5 : 0.6} strokeLinejoin="round"
                     className={pref ? "" : "cursor-pointer"}
@@ -99,10 +103,10 @@ export function JapanMap({ stats }: { stats: Stats }) {
                   </path>
                 );
               })}
-              {prefCities.map((c) => {
+              {prefCities.map((c, i) => {
                 const n = stats.cities[c.properties.code] ?? 0;
                 return (
-                  <path key={c.properties.code} d={path(c) ?? ""} vectorEffect="non-scaling-stroke"
+                  <path key={c.properties.code} d={cityD[i]} vectorEffect="non-scaling-stroke"
                     fill={fillFor(n, maxCity)} stroke="var(--ink)" strokeWidth={0.5} strokeOpacity={0.6}
                     className={n ? "cursor-pointer" : ""}
                     onClick={n ? () => router.push(`/city/${c.properties.code}`) : undefined}>

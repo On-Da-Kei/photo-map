@@ -18,7 +18,7 @@ export function LocationPicker({ onPick, onCancel }: { onPick: (lat: number, lng
   const japan = useTopo<PrefProps>("japan", "prefs");
   const cities = useTopo<CityProps>(pref, "cities");
   const projection = useMemo(() => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], withoutRemoteIslands(japan.fc)) : null), [japan.fc]);
-  const path = useMemo(() => (projection ? geoPath(projection) : null), [projection]);
+  const path = useMemo(() => (projection ? geoPath(projection).digits(2) : null), [projection]);
   const selected = japan.fc?.features.find((f) => f.properties.prefCode === pref) ?? null;
   const t = selected && path ? zoomTo(focusBounds(selected, path), W, H, 0.86) : IDENTITY;
 

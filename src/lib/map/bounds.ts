@@ -12,7 +12,7 @@ const union = (bs: Bounds[]): Bounds => [
 ];
 
 /**
- * 県を拡大するときの範囲。一番大きい陸地と、その近く（対角線の2倍以内）の島だけを入れる。
+ * 県を拡大するときの範囲。一番大きい陸地と、その近く（対角線の長さ以内）の島だけを入れる。
  * 東京都の小笠原・沖ノ鳥島・南鳥島のせいで23区が豆粒になるのを防ぐ。
  * extra（写真のある市区町村の範囲など）は遠くても必ず含める。
  */
@@ -24,7 +24,7 @@ export function focusBounds(feature: Feature<Geometry>, path: GeoPath<unknown, G
   if (!parts.length) return union(extra.length ? extra : [path.bounds(feature) as Bounds]);
   const main = parts.reduce((a, b) => (b.area > a.area ? b : a));
   const [[x0, y0], [x1, y1]] = main.bounds;
-  const reach = 2 * Math.hypot(x1 - x0, y1 - y0);
+  const reach = Math.hypot(x1 - x0, y1 - y0);
   const near = parts.filter((p) => Math.hypot(p.c[0] - main.c[0], p.c[1] - main.c[1]) <= reach).map((p) => p.bounds);
   return union([...near, ...extra]);
 }
