@@ -1,26 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f3ecdf;      /* 退色したアルバムの台紙 */
+  --paper-deep: #e8e1d4;
+  --ink: #3b2a20;        /* 焦げ茶のインク */
+  --stamp: #ff8a1f;      /* 日付写し込みのオレンジ */
+  --visited-1: #f6d3a8;
+  --visited-5: #c2452d;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-stamp: var(--stamp);
+  --font-sans: var(--font-maru);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.5), transparent 60%),
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--font-maru), "Hiragino Maru Gothic ProN", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stamp-font {
+  font-family: var(--font-dot), monospace;
 }

@@ -11,7 +11,8 @@
     "db:migrate": "tsx scripts/migrate.mts",
     "db:migrate:test": "tsx scripts/migrate.mts --test",
     "import:n03": "tsx scripts/import-n03.mts",
-    "build:topo": "tsx scripts/build-topo.mts"
+    "build:topo": "tsx scripts/build-topo.mts",
+    "seed:users": "tsx --tsconfig tsconfig.json scripts/seed-users.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1195.0",
