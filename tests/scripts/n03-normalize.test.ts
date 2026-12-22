@@ -21,3 +21,8 @@ test("所属未定地は null", () => {
 test("川崎市の区は横浜市ではなく川崎市になる", () => {
   expect(normalizeN03({ N03_001: "神奈川県", N03_004: "川崎区", N03_007: "14131" })).toMatchObject({ code: "14130", cityName: "川崎市" });
 });
+
+test("相模原市（14150）とその区は川崎市に吸収されない", () => {
+  expect(normalizeN03({ N03_001: "神奈川県", N03_004: "緑区", N03_007: "14151" })).toMatchObject({ code: "14150", cityName: "相模原市" });
+  expect(normalizeN03({ N03_001: "神奈川県", N03_004: "相模原市", N03_007: "14150" })).toMatchObject({ code: "14150", cityName: "相模原市" });
+});

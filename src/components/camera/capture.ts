@@ -24,38 +24,48 @@ export function buildUploadForm(input: {
   return f;
 }
 
-function canvas(w: number, h: number) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
+function canvas(w: number, h: number, reuse?: HTMLCanvasElement) {
+  const c = reuse ?? document.createElement("canvas");
+  if (c.width !== w) c.width = w;
+  if (c.height !== h) c.height = h;
   return c;
+}
+
+function ctx2d(c: HTMLCanvasElement, opts?: CanvasRenderingContext2DSettings) {
+  const ctx = c.getContext("2d", opts);
+  if (!ctx) throw new Error("画像を処理できませんでした（メモリ不足の可能性）。アプリを開き直してください。");
+  return ctx;
 }
 
 /** 元画像（長辺1600まで）をそのまま描いたキャンバス */
 export function renderOriginal(src: CanvasImageSource, sw: number, sh: number) {
   const { width, height } = fitSize(sw, sh);
   const c = canvas(width, height);
-  c.getContext("2d")!.drawImage(src, 0, 0, width, height);
+  ctx2d(c).drawImage(src, 0, 0, width, height);
   return c;
 }
 
 /**
  * 平成フィルター版。params.scale の解像度で処理してから拡大し（甘い解像感）、
  * 最後に日付を写し込む。
+ * プレビューでは reuse に同じキャンバスを渡し、毎フレームの確保を避ける（iOS のキャンバスメモリ上限対策）。
  */
-export function renderFiltered(src: CanvasImageSource, sw: number, sh: number, params: FilterParams, date: Date, maxEdge = MAX_EDGE, seed?: number) {
+export function renderFiltered(
+  src: CanvasImageSource, sw: number, sh: number, params: FilterParams, date: Date,
+  maxEdge = MAX_EDGE, seed?: number, reuse?: { low: HTMLCanvasElement; out: HTMLCanvasElement },
+) {
   const out = fitSize(sw, sh, maxEdge);
   const lw = Math.max(1, Math.round(out.width * params.scale));
   const lh = Math.max(1, Math.round(out.height * params.scale));
-  const low = canvas(lw, lh);
-  const lctx = low.getContext("2d", { willReadFrequently: true })!;
+  const low = canvas(lw, lh, reuse?.low);
+  const lctx = ctx2d(low, { willReadFrequently: true });
   lctx.drawImage(src, 0, 0, lw, lh);
   const img = lctx.getImageData(0, 0, lw, lh);
   applyHeisei(img.data, lw, lh, params, seed);
   lctx.putImageData(img, 0, 0);
 
-  const c = canvas(out.width, out.height);
-  const ctx = c.getContext("2d")!;
+  const c = canvas(out.width, out.height, reuse?.out);
+  const ctx = ctx2d(c);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "low";
   ctx.drawImage(low, 0, 0, out.width, out.height);

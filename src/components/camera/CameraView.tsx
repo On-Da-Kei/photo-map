@@ -7,6 +7,7 @@ import { buildUploadForm, renderFiltered, renderOriginal, toJpeg } from "./captu
 import { useGeolocation } from "./useGeolocation";
 
 const PREVIEW_EDGE = 480;
+const PREVIEW_INTERVAL_MS = 50; // 約20fps。フィルターは JS で画素を回すので間引いて発熱と電池を抑える
 
 type Result = { kind: "saved"; place: string | null } | { kind: "error"; message: string };
 
@@ -53,13 +54,18 @@ export function CameraView() {
   useEffect(() => {
     let raf = 0;
     let frame = 0;
-    const tick = () => {
+    let last = 0;
+    const low = document.createElement("canvas");
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const v = videoRef.current, out = previewRef.current;
-      if (!v || !out || v.readyState < 2 || !v.videoWidth) return;
-      const c = renderFiltered(v, v.videoWidth, v.videoHeight, PRESETS[presetRef.current].params, new Date(), PREVIEW_EDGE, frame++);
-      if (out.width !== c.width) { out.width = c.width; out.height = c.height; }
-      out.getContext("2d")!.drawImage(c, 0, 0);
+      if (!v || !out || v.readyState < 2 || !v.videoWidth || now - last < PREVIEW_INTERVAL_MS) return;
+      last = now;
+      try {
+        renderFiltered(v, v.videoWidth, v.videoHeight, PRESETS[presetRef.current].params, new Date(), PREVIEW_EDGE, frame++, { low, out });
+      } catch {
+        // 一時的に描けないフレームは飛ばす
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -108,7 +114,8 @@ export function CameraView() {
       </header>
 
       <div className="relative flex flex-1 items-center justify-center overflow-hidden">
-        <video ref={videoRef} playsInline muted autoPlay className="hidden" />
+        {/* display:none だと iOS Safari がフレームを更新しないことがあるので、見えない大きさで置いておく */}
+        <video ref={videoRef} playsInline muted autoPlay aria-hidden className="pointer-events-none absolute h-px w-px opacity-0" />
         {cameraError ? (
           <p className="max-w-xs px-6 text-center text-sm leading-relaxed text-white/80">{cameraError}</p>
         ) : (

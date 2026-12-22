@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { geoMercator, geoPath } from "d3-geo";
 import { fillFor } from "@/lib/map/scale";
 import { IDENTITY, zoomTo } from "@/lib/map/zoom";
+import { focusBounds, withoutRemoteIslands, type Bounds } from "@/lib/map/bounds";
 import type { PhotoDTO } from "@/lib/photos/repo";
 import { useTopo } from "./useTopo";
 
@@ -24,13 +25,18 @@ export function JapanMap({ stats }: { stats: Stats }) {
   const [pins, setPins] = useState<PhotoDTO[]>([]);
 
   const projection = useMemo(
-    () => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], japan.fc) : null),
+    () => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], withoutRemoteIslands(japan.fc)) : null),
     [japan.fc],
   );
   const path = useMemo(() => (projection ? geoPath(projection) : null), [projection]);
 
   const selected = japan.fc?.features.find((f) => f.properties.prefCode === pref) ?? null;
-  const t = selected && path ? zoomTo(path.bounds(selected), W, H, 0.86) : IDENTITY;
+  // 写真のある市区町村は、本体から離れた島でも拡大範囲に入れる
+  const photoBounds = useMemo(
+    () => (path && cities.fc ? cities.fc.features.filter((c) => stats.cities[c.properties.code]).map((c) => path.bounds(c) as Bounds) : []),
+    [path, cities.fc, stats.cities],
+  );
+  const t = selected && path ? zoomTo(focusBounds(selected, path, photoBounds), W, H, 0.86) : IDENTITY;
 
   useEffect(() => {
     if (!pref) return;

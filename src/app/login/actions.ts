@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { verifyCredentials } from "@/lib/auth/users";
+import { safeNext } from "@/lib/auth/safeNext";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/auth/session";
 
 export async function login(_prev: { error?: string }, form: FormData): Promise<{ error?: string }> {
@@ -16,7 +17,7 @@ export async function login(_prev: { error?: string }, form: FormData): Promise<
     maxAge: SESSION_MAX_AGE,
   });
   const next = String(form.get("next") ?? "/");
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
+  redirect(safeNext(next));
 }
 
 export async function logout() {

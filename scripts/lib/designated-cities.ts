@@ -7,11 +7,12 @@ export const DESIGNATED_CITIES: Record<string, string> = {
   "34100": "広島市", "40100": "北九州市", "40130": "福岡市", "43100": "熊本市",
 };
 
+// 大きい順に見て「コード未満で最も近い政令市」を親にする（川崎 14130 の範囲に相模原 14150 が入らないように）
+const PARENTS_DESC = Object.keys(DESIGNATED_CITIES).sort((a, b) => Number(b) - Number(a));
+
 export function designatedParent(code: string): string | null {
+  if (DESIGNATED_CITIES[code]) return null; // 市そのもの
   const n = Number(code);
-  for (const parent of Object.keys(DESIGNATED_CITIES)) {
-    const p = Number(parent);
-    if (n > p && n < p + 30) return parent;
-  }
-  return null;
+  const parent = PARENTS_DESC.find((p) => Number(p) < n);
+  return parent && n < Number(parent) + 30 ? parent : null;
 }

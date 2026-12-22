@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath } from "d3-geo";
 import { IDENTITY, zoomTo } from "@/lib/map/zoom";
+import { focusBounds, withoutRemoteIslands } from "@/lib/map/bounds";
 import { useTopo } from "./useTopo";
 
 type PrefProps = { prefCode: string; prefName: string };
@@ -16,10 +17,10 @@ export function LocationPicker({ onPick, onCancel }: { onPick: (lat: number, lng
   const gRef = useRef<SVGGElement>(null);
   const japan = useTopo<PrefProps>("japan", "prefs");
   const cities = useTopo<CityProps>(pref, "cities");
-  const projection = useMemo(() => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], japan.fc) : null), [japan.fc]);
+  const projection = useMemo(() => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], withoutRemoteIslands(japan.fc)) : null), [japan.fc]);
   const path = useMemo(() => (projection ? geoPath(projection) : null), [projection]);
   const selected = japan.fc?.features.find((f) => f.properties.prefCode === pref) ?? null;
-  const t = selected && path ? zoomTo(path.bounds(selected), W, H, 0.86) : IDENTITY;
+  const t = selected && path ? zoomTo(focusBounds(selected, path), W, H, 0.86) : IDENTITY;
 
   const tapPoint = (e: React.MouseEvent) => {
     const g = gRef.current, m = g?.getScreenCTM();
