@@ -79,3 +79,9 @@ export async function countStats() {
   }
   return { prefs, cities, unlocated };
 }
+
+export async function getMunicipality(code: string) {
+  const [row] = await sql<{ cityName: string; prefName: string; prefCode: string }[]>`
+    SELECT city_name AS "cityName", pref_name AS "prefName", pref_code AS "prefCode" FROM municipalities WHERE code = ${code}`;
+  return row ?? null;
+}

@@ -1,0 +1,36 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { PRESETS, type PresetId } from "@/lib/filter/heisei";
+import type { PhotoDTO } from "@/lib/photos/repo";
+
+export function PhotoViewer({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) {
+  const [original, setOriginal] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const d = new Date(photo.takenAt);
+  const filterLabel = PRESETS[photo.filter as PresetId]?.label ?? photo.filter;
+  return (
+    <div role="dialog" aria-modal="true" aria-label="写真" className="fixed inset-0 z-50 flex flex-col bg-black/90 text-white">
+      <div className="flex items-center justify-between p-4 pt-[max(env(safe-area-inset-top),16px)]">
+        <button onClick={onClose} className="text-sm">とじる</button>
+        <button onClick={() => setOriginal((v) => !v)} className="rounded-full bg-white/15 px-3 py-1 text-xs">
+          {original ? `${filterLabel}で見る` : "元の写真を見る"}
+        </button>
+      </div>
+      <div className="flex flex-1 items-center justify-center p-2" onClick={onClose}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={original ? photo.originalUrl : photo.imageUrl} alt="" className="max-h-full max-w-full bg-print p-2 pb-6"
+          onClick={(e) => e.stopPropagation()} />
+      </div>
+      <p className="p-4 pb-[max(env(safe-area-inset-bottom),16px)] text-sm text-white/80">
+        {d.toLocaleString("ja-JP", { dateStyle: "long", timeStyle: "short" })}　{photo.userName}が撮影
+        {photo.cityName ? `　${photo.prefName}${photo.cityName}` : ""}
+      </p>
+    </div>
+  );
+}
