@@ -29,12 +29,20 @@ export async function importFeatures(sql: postgres.Sql, features: Iterable<N03Fe
     }
     await flush();
 
-    await tx`TRUNCATE municipalities CASCADE`;
+    // 写真が参照しているので TRUNCATE はしない（CASCADE で写真まで消える）。upsert して、
+    // 新データに無くなったコード（合併など）は写真から参照されていないものだけ消す
     const res = await tx`
       INSERT INTO municipalities (code, pref_code, pref_name, city_name, geom)
       SELECT code, min(pref_code), min(pref_name), min(city_name),
              ST_Multi(ST_CollectionExtract(ST_MakeValid(ST_Union(ST_MakeValid(geom))), 3))
-      FROM n03_raw GROUP BY code`;
+      FROM n03_raw GROUP BY code
+      ON CONFLICT (code) DO UPDATE SET
+        pref_code = EXCLUDED.pref_code, pref_name = EXCLUDED.pref_name,
+        city_name = EXCLUDED.city_name, geom = EXCLUDED.geom`;
+    await tx`
+      DELETE FROM municipalities m
+      WHERE NOT EXISTS (SELECT 1 FROM n03_raw r WHERE r.code = m.code)
+        AND NOT EXISTS (SELECT 1 FROM photos p WHERE p.city_code = m.code)`;
     return res.count;
   });
 }
