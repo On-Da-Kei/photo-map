@@ -1,30 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f3ecdf;      /* 退色したアルバムの台紙 */
-  --paper-deep: #e8e1d4;
-  --ink: #3b2a20;        /* 焦げ茶のインク */
+  --sleeve: #dde6e1;     /* ポケットアルバムのビニール */
+  --print: #fbfaf6;      /* プリントの白（未訪問の陸地） */
+  --ink: #1f2a44;        /* 紺インク */
   --stamp: #ff8a1f;      /* 日付写し込みのオレンジ */
-  --visited-1: #f6d3a8;
-  --visited-5: #c2452d;
+  --stamp-pale: #ffe3c2;
+  --stamp-deep: #d9480f;
 }
 
 @theme inline {
-  --color-paper: var(--paper);
+  --color-sleeve: var(--sleeve);
+  --color-print: var(--print);
   --color-ink: var(--ink);
   --color-stamp: var(--stamp);
   --font-sans: var(--font-maru);
 }
 
 body {
-  background:
-    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.5), transparent 60%),
-    var(--paper);
+  background: var(--sleeve);
   color: var(--ink);
   font-family: var(--font-maru), "Hiragino Maru Gothic ProN", sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
-.stamp-font {
+.dot {
   font-family: var(--font-dot), monospace;
+  letter-spacing: 0.04em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+/* コンデジのシャッター: 銀のリング */
+.shutter {
+  width: 76px;
+  height: 76px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #c9ccd1 45%, #8d939b 100%);
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.85), 0 0 0 7px rgb(0 0 0 / 0.35), 0 6px 14px rgb(0 0 0 / 0.35);
+  transition: transform 80ms ease-out;
+}
+.shutter:active { transform: scale(0.92); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }

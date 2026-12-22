@@ -1,0 +1,148 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PRESETS, type PresetId } from "@/lib/filter/heisei";
+import { buildUploadForm, renderFiltered, renderOriginal, toJpeg } from "./capture";
+import { useGeolocation } from "./useGeolocation";
+
+const PREVIEW_EDGE = 480;
+
+type Result = { kind: "saved"; place: string | null } | { kind: "error"; message: string };
+
+export function CameraView() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const previewRef = useRef<HTMLCanvasElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [preset, setPreset] = useState<PresetId>("compact");
+  const presetRef = useRef(preset);
+  presetRef.current = preset;
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const { coords, status } = useGeolocation();
+
+  // カメラ起動
+  useEffect(() => {
+    let stream: MediaStream | undefined;
+    let cancelled = false;
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+      .then((s) => {
+        if (cancelled) return s.getTracks().forEach((t) => t.stop());
+        stream = s;
+        const v = videoRef.current!;
+        v.srcObject = s;
+        v.play().catch(() => {});
+      })
+      .catch(() => setCameraError("カメラを使えません。ブラウザの設定でこのサイトのカメラを許可するか、下の「写真を選ぶ」を使ってください。"));
+    if (!navigator.mediaDevices) setCameraError("このブラウザではカメラを起動できません（HTTPS で開く必要があります）。");
+    return () => {
+      cancelled = true;
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  // フィルター付きプレビュー
+  useEffect(() => {
+    let raf = 0;
+    let frame = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const v = videoRef.current, out = previewRef.current;
+      if (!v || !out || v.readyState < 2 || !v.videoWidth) return;
+      const c = renderFiltered(v, v.videoWidth, v.videoHeight, PRESETS[presetRef.current].params, new Date(), PREVIEW_EDGE, frame++);
+      if (out.width !== c.width) { out.width = c.width; out.height = c.height; }
+      out.getContext("2d")!.drawImage(c, 0, 0);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const save = useCallback(async (src: CanvasImageSource, w: number, h: number) => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const takenAt = new Date();
+      const [original, filtered] = await Promise.all([
+        toJpeg(renderOriginal(src, w, h)),
+        toJpeg(renderFiltered(src, w, h, PRESETS[preset].params, takenAt)),
+      ]);
+      const res = await fetch("/api/photos", { method: "POST", body: buildUploadForm({ original, filtered, filter: preset, takenAt, coords }) });
+      if (res.status === 401) throw new Error("ログインが切れました。もう一度ログインしてください。");
+      if (!res.ok) throw new Error("保存できませんでした。電波の良い所でもう一度撮ってください。");
+      const { place } = await res.json();
+      setResult({ kind: "saved", place: place ? place.cityName : null });
+    } catch (e) {
+      setResult({ kind: "error", message: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }, [preset, coords]);
+
+  const shoot = () => {
+    const v = videoRef.current;
+    if (v && v.videoWidth) save(v, v.videoWidth, v.videoHeight);
+  };
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    await save(bmp, bmp.width, bmp.height);
+    bmp.close();
+  };
+
+  return (
+    <main className="fixed inset-0 flex flex-col bg-black text-white">
+      <header className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2">
+        <Link href="/" className="rounded px-2 py-1 text-sm text-white/80">地図にもどる</Link>
+        <p className="dot text-xs text-white/70" aria-live="polite">
+          {coords ? "位置OK" : status === "pending" ? "位置をさがしています…" : "位置なし・場所未設定で保存します"}
+        </p>
+      </header>
+
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden">
+        <video ref={videoRef} playsInline muted autoPlay className="hidden" />
+        {cameraError ? (
+          <p className="max-w-xs px-6 text-center text-sm leading-relaxed text-white/80">{cameraError}</p>
+        ) : (
+          <canvas ref={previewRef} className="max-h-full max-w-full object-contain" aria-label="フィルターがかかったプレビュー" />
+        )}
+        {result && (
+          <div role="status" className="absolute inset-x-4 bottom-4 rounded-lg bg-print p-4 text-ink shadow-lg">
+            {result.kind === "saved" ? (
+              <>
+                <p className="font-bold">{result.place ? `${result.place}に記録しました` : "場所未設定で保存しました"}</p>
+                <div className="mt-3 flex gap-2 text-sm">
+                  <Link href="/" className="rounded bg-ink px-3 py-2 text-print">地図を見る</Link>
+                  <button onClick={() => setResult(null)} className="rounded border border-ink/30 px-3 py-2">続けて撮る</button>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-red-700">{result.message}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <footer className="flex flex-col items-center gap-4 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">
+        <div className="flex gap-2" role="radiogroup" aria-label="フィルター">
+          {(Object.keys(PRESETS) as PresetId[]).map((id) => (
+            <button key={id} role="radio" aria-checked={preset === id} onClick={() => setPreset(id)}
+              className={`rounded-full px-3 py-1 text-sm ${preset === id ? "bg-stamp text-black" : "bg-white/10 text-white/80"}`}>
+              {PRESETS[id].label}
+            </button>
+          ))}
+        </div>
+        <div className="relative flex w-full items-center justify-center">
+          <button onClick={() => fileRef.current?.click()} disabled={busy} className="absolute left-2 text-xs text-white/70">
+            写真を選ぶ
+          </button>
+          <button className="shutter disabled:opacity-50" onClick={shoot} disabled={busy || !!cameraError} aria-label="撮影する" />
+          {busy && <span className="dot absolute right-4 text-xs text-stamp">現像中…</span>}
+        </div>
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      </footer>
+    </main>
+  );
+}
