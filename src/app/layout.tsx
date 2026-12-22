@@ -8,9 +8,7 @@ const dot = DotGothic16({ variable: "--font-dot", weight: "400", subsets: ["lati
 export const metadata: Metadata = {
   title: "平成フォトマップ",
   description: "撮った場所が日本地図にたまっていく、ふたりの写真帳",
-  manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "平成フォトマップ", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

@@ -113,6 +113,7 @@ export function JapanMap({ stats }: { stats: Stats }) {
             </g>
           </svg>
         )}
+        <p className="absolute bottom-2 left-3 text-[10px] opacity-60">出典: 国土数値情報（行政区域データ）を加工</p>
         {!selected && visitedPrefs === 0 && japan.fc && (
           <p className="absolute inset-x-0 bottom-32 text-center text-sm">最初の1枚を撮ると、その県に色がつきます</p>
         )}

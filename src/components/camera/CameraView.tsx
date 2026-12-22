@@ -16,7 +16,9 @@ export function CameraView() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [preset, setPreset] = useState<PresetId>("compact");
   const presetRef = useRef(preset);
-  presetRef.current = preset;
+  useEffect(() => {
+    presetRef.current = preset;
+  }, [preset]);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -26,8 +28,10 @@ export function CameraView() {
   useEffect(() => {
     let stream: MediaStream | undefined;
     let cancelled = false;
-    navigator.mediaDevices
-      ?.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+    const media = navigator.mediaDevices
+      ? navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+      : Promise.reject(new Error("no-media"));
+    media
       .then((s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         stream = s;
@@ -35,8 +39,10 @@ export function CameraView() {
         v.srcObject = s;
         v.play().catch(() => {});
       })
-      .catch(() => setCameraError("カメラを使えません。ブラウザの設定でこのサイトのカメラを許可するか、下の「写真を選ぶ」を使ってください。"));
-    if (!navigator.mediaDevices) setCameraError("このブラウザではカメラを起動できません（HTTPS で開く必要があります）。");
+      .catch((e: Error) =>
+        setCameraError(e.message === "no-media"
+          ? "このブラウザではカメラを起動できません（HTTPS で開く必要があります）。下の「写真を選ぶ」は使えます。"
+          : "カメラを使えません。ブラウザの設定でこのサイトのカメラを許可するか、下の「写真を選ぶ」を使ってください。"));
     return () => {
       cancelled = true;
       stream?.getTracks().forEach((t) => t.stop());

@@ -11,8 +11,9 @@ export function useGeolocation() {
 
   useEffect(() => {
     if (!("geolocation" in navigator)) {
-      setStatus("unavailable");
-      return;
+      let alive = true;
+      queueMicrotask(() => alive && setStatus("unavailable"));
+      return () => { alive = false; };
     }
     const id = navigator.geolocation.watchPosition(
       (pos) => {
