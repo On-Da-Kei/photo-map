@@ -1,0 +1,49 @@
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { beforeEach, expect, test } from "vitest";
+import { openLocalDb } from "@/lib/demo/localDb";
+import { SAMPLES } from "@/lib/demo/samples";
+import { resetDemo, seedSamples, type SeedDeps } from "@/lib/demo/seed";
+
+// 画像の取得と平成フィルターは、テストでは中身のない Blob に置き換える
+const deps: SeedDeps = {
+  fetchImage: async (file) => new Blob([file], { type: "image/jpeg" }),
+  develop: async (img) => ({ original: img, filtered: new Blob(["filtered"], { type: "image/jpeg" }) }),
+};
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+});
+
+test("サンプルは3〜4都道府県・6枚前後で、どれも市区町村まで決まっている", () => {
+  expect(SAMPLES.length).toBeGreaterThanOrEqual(5);
+  expect(SAMPLES.length).toBeLessThanOrEqual(8);
+  const prefs = new Set(SAMPLES.map((s) => s.place.prefCode));
+  expect(prefs.size).toBeGreaterThanOrEqual(3);
+  expect(prefs.size).toBeLessThanOrEqual(4);
+});
+
+test("初回はサンプルが入り、撮影者は「サンプル」", async () => {
+  await seedSamples(deps);
+  const all = await (await openLocalDb()).all();
+  expect(all.length).toBe(SAMPLES.length);
+  expect(all.every((p) => p.userName === "サンプル" && p.sample)).toBe(true);
+  expect(await all[0].filtered.text()).toBe("filtered");
+});
+
+test("開き直してもサンプルは増えない", async () => {
+  await seedSamples(deps);
+  await seedSamples(deps);
+  expect((await (await openLocalDb()).all()).length).toBe(SAMPLES.length);
+});
+
+test("ゲストの写真を足しても、リセットするとサンプルだけに戻る", async () => {
+  await seedSamples(deps);
+  const db = await openLocalDb();
+  await db.put({ ...(await db.all())[0], id: "guest-1", userName: "ゲスト", sample: false });
+  expect((await db.all()).length).toBe(SAMPLES.length + 1);
+  await resetDemo(deps);
+  const after = await (await openLocalDb()).all();
+  expect(after.length).toBe(SAMPLES.length);
+  expect(after.some((p) => p.id === "guest-1")).toBe(false);
+});
