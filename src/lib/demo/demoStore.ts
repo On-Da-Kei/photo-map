@@ -25,6 +25,8 @@ export function createDemoStore({ db, locate, objectUrl }: Deps): PhotoStore {
       imageUrl: u.image, originalUrl: u.original,
     };
   };
+  // 判定に使う地図ファイルが読めなくても（電波が悪いなど）、写真は場所未設定として残す
+  const safeLocate = (lat: number, lng: number) => locate(lat, lng).catch(() => null);
   const list = async (keep: (p: LocalPhoto) => boolean) =>
     (await (await db()).all())
       .filter(keep)
@@ -45,7 +47,7 @@ export function createDemoStore({ db, locate, objectUrl }: Deps): PhotoStore {
     listByCity: (cityCode) => list((p) => p.place?.cityCode === cityCode),
     listUnlocated: () => list((p) => !p.place),
     async add({ original, filtered, filter, takenAt, coords }) {
-      const place = coords ? await locate(coords.lat, coords.lng) : null;
+      const place = coords ? await safeLocate(coords.lat, coords.lng) : null;
       await (await db()).put({
         id: crypto.randomUUID(), userName: GUEST_NAME, filter, takenAt: takenAt.toISOString(),
         lat: coords?.lat ?? null, lng: coords?.lng ?? null, place, original, filtered, sample: false,
@@ -56,7 +58,7 @@ export function createDemoStore({ db, locate, objectUrl }: Deps): PhotoStore {
       const d = await db();
       const p = await d.get(id);
       if (!p) return null;
-      const place = await locate(lat, lng);
+      const place = await safeLocate(lat, lng);
       await d.put({ ...p, lat, lng, place });
       return { place };
     },

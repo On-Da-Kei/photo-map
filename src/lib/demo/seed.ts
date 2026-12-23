@@ -31,11 +31,11 @@ const browserDeps: SeedDeps = {
   },
 };
 
-/** サンプルがまだ入っていなければ入れる（開き直しても増えない） */
+/** 足りないサンプルだけを入れる（開き直しても増えず、途中で失敗した分は次に入れ直す） */
 export async function seedSamples(deps: SeedDeps = browserDeps): Promise<void> {
   const db = await openLocalDb();
-  if ((await db.all()).some((p) => p.sample)) return;
-  for (const s of SAMPLES) {
+  const have = new Set((await db.all()).map((p) => p.id));
+  for (const s of SAMPLES.filter((x) => !have.has(x.id))) {
     const takenAt = new Date(s.takenAt);
     const { original, filtered } = await deps.develop(await deps.fetchImage(s.file), s.filter, takenAt);
     await db.put({

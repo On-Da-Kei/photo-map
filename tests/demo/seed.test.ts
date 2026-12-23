@@ -47,3 +47,12 @@ test("ゲストの写真を足しても、リセットするとサンプルだ�
   expect(after.length).toBe(SAMPLES.length);
   expect(after.some((p) => p.id === "guest-1")).toBe(false);
 });
+
+test("途中でサンプルの読みこみに失敗しても、次に開いたとき足りない分を入れ直す", async () => {
+  let n = 0;
+  const flaky: SeedDeps = { ...deps, fetchImage: async (f) => { if (++n === 3) throw new Error("network"); return deps.fetchImage(f); } };
+  await expect(seedSamples(flaky)).rejects.toThrow();
+  expect((await (await openLocalDb()).all()).length).toBe(2);
+  await seedSamples(deps);
+  expect((await (await openLocalDb()).all()).length).toBe(SAMPLES.length);
+});

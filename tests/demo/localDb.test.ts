@@ -36,3 +36,20 @@ test("clear で空になる", async () => {
 test("IndexedDB がない環境では LocalDbUnavailable を投げる", async () => {
   await expect(openLocalDb(undefined as unknown as IDBFactory)).rejects.toBeInstanceOf(LocalDbUnavailable);
 });
+
+test("書きこみが確定前に取り消されたら（容量不足など）、保存できなかったとエラーにする", async () => {
+  const db = await openLocalDb();
+  const proto = (await import("fake-indexeddb")).IDBObjectStore.prototype;
+  const orig = proto.put;
+  proto.put = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore["put"]>) {
+    const req = orig.apply(this, a);
+    req.addEventListener("success", () => this.transaction.abort());
+    return req;
+  };
+  try {
+    await expect(db.put(photo("q"))).rejects.toThrow("端末の空き容量");
+  } finally {
+    proto.put = orig;
+  }
+  expect(await db.get("q")).toBeUndefined();
+});

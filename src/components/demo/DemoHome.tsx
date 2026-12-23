@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { JapanMap } from "@/components/map/JapanMap";
 import { getPhotoStore, type Stats } from "@/lib/photos/store";
 import { resetDemo, seedSamples } from "@/lib/demo/seed";
+import { hasSeenIntro, markIntroSeen } from "@/lib/demo/introFlag";
 import { DemoIntro } from "./DemoIntro";
-
-const INTRO_KEY = "demo-intro-seen";
 
 type Phase = { kind: "checking" } | { kind: "intro" } | { kind: "loading" } | { kind: "ready"; stats: Stats } | { kind: "error"; message: string };
 
@@ -26,18 +25,26 @@ export function DemoHome() {
   useEffect(() => {
     // localStorage はブラウザでしか読めないので、表示後に確認する
     queueMicrotask(() => {
-      if (localStorage.getItem(INTRO_KEY)) load(seedSamples);
+      if (hasSeenIntro()) load(seedSamples);
       else setPhase({ kind: "intro" });
     });
   }, [load]);
 
   const start = () => {
-    localStorage.setItem(INTRO_KEY, "1");
+    markIntroSeen();
     load(seedSamples);
   };
 
   if (phase.kind === "intro") return <DemoIntro onStart={start} />;
-  if (phase.kind === "error") return <p role="alert" className="p-6 text-sm">{phase.message}</p>;
+  if (phase.kind === "error")
+    return (
+      <div className="flex flex-col items-start gap-3 p-6">
+        <p role="alert" className="text-sm">{phase.message}</p>
+        <button type="button" onClick={() => load(seedSamples)} className="rounded-full border border-ink px-3 py-1 text-xs">
+          もう一度読みこむ
+        </button>
+      </div>
+    );
   if (phase.kind !== "ready") return <p className="dot p-6 text-sm">地図をひらいています…</p>;
   return <JapanMap stats={phase.stats} onReset={() => load(resetDemo)} />;
 }

@@ -71,3 +71,16 @@ test("場所未設定の写真に場所を設定できる。存在しない写�
   expect((await store.listByCity("47201"))[0]).toMatchObject({ lat: 26.2, lng: 127.7 });
   expect(await store.setLocation("00000000-0000-0000-0000-000000000000", 26.2, 127.7)).toBeNull();
 });
+
+test("地図データが読めず判定に失敗しても、写真は場所未設定として保存される", async () => {
+  const store = createDemoStore({
+    db: () => openLocalDb(),
+    locate: async () => { throw new Error("地図データ 14.json が見つかりません"); },
+    objectUrl: () => `blob:test/${++urls}`,
+  });
+  expect(await add(store, "2026-12-01T00:00:00Z", { lat: 35.46, lng: 139.62 })).toEqual({ place: null });
+  const [p] = await store.listUnlocated();
+  expect(p.lat).toBe(35.46);
+  expect(await store.setLocation(p.id, 35.47, 139.63)).toEqual({ place: null });
+  expect((await store.listUnlocated())[0].lat).toBe(35.47);
+});
