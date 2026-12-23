@@ -16,3 +16,16 @@ test("DATABASE_URL がなくても読みこむだけなら落ちない（デモ�
     globalThis.__sql = saved;
   }
 });
+
+test("DB を使うモジュール（写真・ユーザー・判定）も、読みこむだけなら DATABASE_URL を見ない", async () => {
+  vi.stubEnv("DATABASE_URL", "");
+  const saved = globalThis.__sql;
+  globalThis.__sql = undefined;
+  try {
+    await import("@/lib/photos/repo");
+    await import("@/lib/auth/users");
+    await import("@/lib/geo/locate");
+  } finally {
+    globalThis.__sql = saved;
+  }
+});
