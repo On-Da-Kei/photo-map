@@ -16,7 +16,8 @@ type CityProps = { code: string; cityName: string };
 
 const W = 800, H = 900;
 
-export function JapanMap({ stats }: { stats: Stats }) {
+/** onReset を渡すとデモ版の「デモをリセット」ボタンを出す */
+export function JapanMap({ stats, onReset }: { stats: Stats; onReset?: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
   const pref = params.get("pref");
@@ -77,11 +78,16 @@ export function JapanMap({ stats }: { stats: Stats }) {
             <p className="dot mt-1 text-sm">{visitedCities} 市区町村</p>
           </div>
         )}
-        {stats.unlocated > 0 && (
-          <Link href="/unlocated" className="rounded-full bg-ink px-3 py-1 text-xs text-print">
-            場所未設定 {stats.unlocated}
-          </Link>
-        )}
+        <div className="flex flex-col items-end gap-2">
+          {stats.unlocated > 0 && (
+            <Link href="/unlocated" className="rounded-full bg-ink px-3 py-1 text-xs text-print">
+              場所未設定 {stats.unlocated}
+            </Link>
+          )}
+          {onReset && (
+            <button onClick={onReset} className="rounded-full border border-ink px-3 py-1 text-xs">デモをリセット</button>
+          )}
+        </div>
       </header>
 
       <div className="relative flex-1">
