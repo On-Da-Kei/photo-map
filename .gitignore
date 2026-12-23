@@ -46,4 +46,3 @@ next-env.d.ts
 .env.local
 .superpowers
 !.env.example
-public/topo/
