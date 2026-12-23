@@ -4,8 +4,8 @@
 
 | ファイル | 元の写真 | 撮影者 | ライセンス |
 |---|---|---|---|
-| shibuya-night.jpg | [Shibuya crossing at night.jpg](https://commons.wikimedia.org/wiki/File:Shibuya_crossing_at_night.jpg) | Syced | CC0 1.0 |
-| shibuya-day.jpg | [Shibuya Scramble crossing.jpg](https://commons.wikimedia.org/wiki/File:Shibuya_Scramble_crossing.jpg) | Syced | CC0 1.0 |
+| shibuya-dusk.jpg | [Shibuya crossing at night.jpg](https://commons.wikimedia.org/wiki/File:Shibuya_crossing_at_night.jpg) | Syced | CC0 1.0 |
+| shibuya-night.jpg | [Shibuya Scramble crossing.jpg](https://commons.wikimedia.org/wiki/File:Shibuya_Scramble_crossing.jpg) | Syced | CC0 1.0 |
 | osaka-izakaya.jpg | [August 2007, food at izakaya in Osaka 2.jpg](https://commons.wikimedia.org/wiki/File:August_2007,_food_at_izakaya_in_Osaka_2.jpg) | Syced | CC0 1.0 |
 | osaka-clock.jpg | [Clock in Osaka 2.jpg](https://commons.wikimedia.org/wiki/File:Clock_in_Osaka_2.jpg) | Syced | CC0 1.0 |
 | sapporo-odori.jpg | [Sapporo - Sapporo7175.jpg](https://commons.wikimedia.org/wiki/File:Sapporo_-_Sapporo7175.jpg) | lumoplank | CC0 1.0 |

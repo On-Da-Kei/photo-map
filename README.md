@@ -11,7 +11,12 @@
 - 最初からサンプル写真が入っています。県をタップすると拡大し、市区町村ごとのアルバムを見られます。
 - カメラのない PC では「写真を選ぶ」で試せます。右上の「デモをリセット」で、サンプルだけの状態に戻ります。
 
-<!-- 画面写真（docs/screenshots） -->
+<p>
+  <img src="docs/screenshots/map.jpg" width="200" alt="日本地図。撮った都道府県が塗られる">
+  <img src="docs/screenshots/pref.jpg" width="200" alt="東京都を拡大。撮った区にピン">
+  <img src="docs/screenshots/album.jpg" width="200" alt="渋谷区のアルバム">
+  <img src="docs/screenshots/photo.jpg" width="200" alt="夜フラッシュ風に仕上がった写真と日付スタンプ">
+</p>
 
 ## できること
 
