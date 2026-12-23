@@ -34,7 +34,7 @@ function distanceKm(lng: number, lat: number, g: Geometry): number {
 
 /** 点を含む地物。なければ境界まで maxKm 以内で一番近い地物。どちらもなければ null */
 export function findFeature<P>(lng: number, lat: number, fc: FeatureCollection<Geometry, P>, maxKm: number): Feature<Geometry, P> | null {
-  const inside = fc.features.find((f) => geoContains(f, [lng, lat]));
+  const inside = fc.features.find((f) => geoContains(f.geometry, [lng, lat]));
   if (inside) return inside;
   let best: Feature<Geometry, P> | null = null, bestD = maxKm;
   for (const f of fc.features) {
@@ -50,7 +50,7 @@ export async function locateFrom(
   prefs: FeatureCollection<Geometry, PrefProps>,
   loadCities: (prefCode: string) => Promise<FeatureCollection<Geometry, CityProps>>,
 ): Promise<Place | null> {
-  const inside = prefs.features.find((f) => geoContains(f, [lng, lat]));
+  const inside = prefs.features.find((f) => geoContains(f.geometry, [lng, lat]));
   const candidates = inside
     ? [inside]
     : prefs.features

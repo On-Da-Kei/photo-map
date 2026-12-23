@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PRESETS, type PresetId } from "@/lib/filter/heisei";
-import { buildUploadForm, renderFiltered, renderOriginal, toJpeg } from "./capture";
+import { getPhotoStore } from "@/lib/photos/store";
+import { renderFiltered, renderOriginal, toJpeg } from "./capture";
 import { useGeolocation } from "./useGeolocation";
 
 const PREVIEW_EDGE = 480;
@@ -80,10 +81,7 @@ export function CameraView() {
         toJpeg(renderOriginal(src, w, h)),
         toJpeg(renderFiltered(src, w, h, PRESETS[preset].params, takenAt)),
       ]);
-      const res = await fetch("/api/photos", { method: "POST", body: buildUploadForm({ original, filtered, filter: preset, takenAt, coords }) });
-      if (res.status === 401) throw new Error("ログインが切れました。もう一度ログインしてください。");
-      if (!res.ok) throw new Error("保存できませんでした。電波の良い所でもう一度撮ってください。");
-      const { place } = await res.json();
+      const { place } = await getPhotoStore().add({ original, filtered, filter: preset, takenAt, coords });
       setResult({ kind: "saved", place: place ? place.cityName : null });
     } catch (e) {
       setResult({ kind: "error", message: (e as Error).message });

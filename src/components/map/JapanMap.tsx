@@ -8,9 +8,9 @@ import { fillFor } from "@/lib/map/scale";
 import { IDENTITY, zoomTo } from "@/lib/map/zoom";
 import { focusBounds, withoutRemoteIslands, type Bounds } from "@/lib/map/bounds";
 import type { PhotoDTO } from "@/lib/photos/repo";
+import { getPhotoStore, type Stats } from "@/lib/photos/store";
 import { useTopo } from "./useTopo";
 
-export type Stats = { prefs: Record<string, number>; cities: Record<string, number>; unlocated: number };
 type PrefProps = { prefCode: string; prefName: string };
 type CityProps = { code: string; cityName: string };
 
@@ -45,7 +45,7 @@ export function JapanMap({ stats }: { stats: Stats }) {
   useEffect(() => {
     if (!pref) return;
     let alive = true;
-    fetch(`/api/photos?pref=${pref}`).then((r) => (r.ok ? r.json() : [])).then((p) => alive && setPins(p));
+    getPhotoStore().listByPref(pref).then((p) => alive && setPins(p), () => alive && setPins([]));
     return () => { alive = false; };
   }, [pref]);
 

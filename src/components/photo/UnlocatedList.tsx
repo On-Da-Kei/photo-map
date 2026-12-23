@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { PhotoDTO } from "@/lib/photos/repo";
+import { getPhotoStore } from "@/lib/photos/store";
 import { LocationPicker } from "@/components/map/LocationPicker";
 import { PhotoGrid } from "./PhotoGrid";
 
@@ -13,8 +14,7 @@ export function UnlocatedList({ initial }: { initial: PhotoDTO[] }) {
 
   const pick = async (lat: number, lng: number) => {
     if (!target) return;
-    const res = await fetch(`/api/photos/${target.id}`, { method: "PATCH", body: JSON.stringify({ lat, lng }) });
-    const body = res.ok ? await res.json() : null;
+    const body = await getPhotoStore().setLocation(target.id, lat, lng).catch(() => null);
     setTarget(null);
     if (!body) return setMessage("保存できませんでした。もう一度えらんでください。");
     if (!body.place) return setMessage("その場所は市区町村の外でした。陸の上をえらんでください。");
