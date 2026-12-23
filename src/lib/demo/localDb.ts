@@ -1,0 +1,57 @@
+import type { Place } from "@/lib/geo/locate";
+
+/** デモ版でブラウザ内（IndexedDB）に保存する写真 */
+export type LocalPhoto = {
+  id: string;
+  userName: string;
+  filter: string;
+  takenAt: string;
+  lat: number | null;
+  lng: number | null;
+  place: Place | null;
+  original: Blob;
+  filtered: Blob;
+  sample: boolean;
+};
+
+export interface LocalDb {
+  all(): Promise<LocalPhoto[]>;
+  put(p: LocalPhoto): Promise<void>;
+  get(id: string): Promise<LocalPhoto | undefined>;
+  clear(): Promise<void>;
+}
+
+/** IndexedDB が使えない（古い iOS のプライベートブラウズなど） */
+export class LocalDbUnavailable extends Error {
+  constructor(cause?: unknown) {
+    super("この端末ではデモの写真を保存できません。別のブラウザでお試しください。", { cause });
+    this.name = "LocalDbUnavailable";
+  }
+}
+
+const DB_NAME = "heisei-photo-map-demo";
+const STORE = "photos";
+
+const done = <T>(r: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+
+/** 引数なしならブラウザの indexedDB を使う（undefined を明示的に渡すと「ない環境」として扱う） */
+export async function openLocalDb(...args: [IDBFactory?]): Promise<LocalDb> {
+  const idb = args.length ? args[0] : globalThis.indexedDB;
+  if (!idb) throw new LocalDbUnavailable();
+  let db: IDBDatabase;
+  try {
+    const req = idb.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "id" });
+    db = await done(req);
+  } catch (e) {
+    throw new LocalDbUnavailable(e);
+  }
+  const store = (mode: IDBTransactionMode) => db.transaction(STORE, mode).objectStore(STORE);
+  return {
+    all: () => done(store("readonly").getAll() as IDBRequest<LocalPhoto[]>),
+    get: (id) => done(store("readonly").get(id) as IDBRequest<LocalPhoto | undefined>),
+    put: async (p) => { await done(store("readwrite").put(p)); },
+    clear: async () => { await done(store("readwrite").clear()); },
+  };
+}
