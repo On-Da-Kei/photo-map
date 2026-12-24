@@ -89,7 +89,11 @@ npm run build && npm run start     # http://localhost:3000
 powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
 ```
 
-サインインすると、Docker Desktop と DB を起動してから 3000 番でアプリを立ち上げます（ログは `data/logs/family.log`）。コードを更新したら `npm run build` をしてから PC を再起動するか、タスク スケジューラで「HeiseiPhotoMap」を終了→実行し直します。
+サインインすると、Docker Desktop と DB を起動してから 3000 番でアプリを立ち上げます（ログは `data/logs/family.log`）。コードを更新したら、次のコマンドでビルドし直して再起動します（タスクを止めるだけでは動いているサーバーが残るため、それも止めます）。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\update-family.ps1
+```
 
 ### iPhone で使う
 
