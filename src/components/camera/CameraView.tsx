@@ -6,11 +6,12 @@ import { isFilteredMode, MODES, PRESETS, type ModeId } from "@/lib/filter/heisei
 import { getPhotoStore } from "@/lib/photos/store";
 import { renderFiltered, renderOriginal, toJpeg } from "./capture";
 import { useGeolocation } from "./useGeolocation";
+import { SaveToDeviceButton } from "@/components/photo/SaveToDeviceButton";
 
 const PREVIEW_EDGE = 480;
 const PREVIEW_INTERVAL_MS = 50; // 約20fps。フィルターは JS で画素を回すので間引いて発熱と電池を抑える
 
-type Result = { kind: "saved"; place: string | null } | { kind: "error"; message: string };
+type Result = { kind: "saved"; place: string | null; photo: Blob; takenAt: string } | { kind: "error"; message: string };
 
 export function CameraView() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -84,7 +85,7 @@ export function CameraView() {
       // 「きれい」はフィルターも日付も付けず、元の写真をそのまま表示用にも使う
       const filtered = isFilteredMode(preset) ? await toJpeg(renderFiltered(src, w, h, PRESETS[preset].params, takenAt)) : original;
       const { place } = await getPhotoStore().add({ original, filtered, filter: preset, takenAt, coords });
-      setResult({ kind: "saved", place: place ? place.cityName : null });
+      setResult({ kind: "saved", place: place ? place.cityName : null, photo: filtered, takenAt: takenAt.toISOString() });
     } catch (e) {
       setResult({ kind: "error", message: (e as Error).message });
     } finally {
@@ -127,9 +128,10 @@ export function CameraView() {
             {result.kind === "saved" ? (
               <>
                 <p className="font-bold">{result.place ? `${result.place}に記録しました` : "場所未設定で保存しました"}</p>
-                <div className="mt-3 flex gap-2 text-sm">
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                   <Link href="/" className="rounded bg-ink px-3 py-2 text-print">地図を見る</Link>
                   <button onClick={() => setResult(null)} className="rounded border border-ink/30 px-3 py-2">続けて撮る</button>
+                  <SaveToDeviceButton blob={result.photo} takenAt={result.takenAt} className="rounded border border-ink/30 px-3 py-2" />
                 </div>
               </>
             ) : (
