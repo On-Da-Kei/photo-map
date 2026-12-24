@@ -25,3 +25,17 @@ export function userZoomLimits(t: Transform, width: number, height: number) {
     translateExtent: [[Math.min(0, x0), Math.min(0, y0)], [Math.max(width, x1), Math.max(height, y1)]] as [[number, number], [number, number]],
   };
 }
+
+/** 県の拡大アニメーションの1コマ。p は 0..1 の経過時間。最後に減速する（easeOutCubic） */
+export function tweenTransform(from: Transform, to: Transform, p: number): Transform {
+  const t = Math.min(1, Math.max(0, p));
+  if (t === 0) return from;
+  if (t === 1) return to;
+  const e = 1 - (1 - t) ** 3;
+  return { k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+}
+
+/** SVG の transform 属性の文字列 */
+export function svgTransform(v: Transform): string {
+  return `translate(${v.x} ${v.y}) scale(${v.k})`;
+}

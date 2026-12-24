@@ -9,8 +9,9 @@ import { DateOverlay } from "./DateOverlay";
 import { useGeolocation } from "./useGeolocation";
 import { SaveToDeviceButton } from "@/components/photo/SaveToDeviceButton";
 
-const PREVIEW_EDGE = 480;
-const PREVIEW_INTERVAL_MS = 50; // 約20fps。フィルターは JS で画素を回すので間引いて発熱と電池を抑える
+// フィルターの計算は保存と同じ粗さ（capture.ts の FILTER_BASE_EDGE）で行い、画面に合わせた大きさに広げて表示する
+const PREVIEW_EDGE = 1280;
+const PREVIEW_INTERVAL_MS = 66; // 約15fps。フィルターは JS で画素を回すので間引いて発熱と電池を抑える
 
 type Result = { kind: "saved"; place: string | null; photo: Blob; takenAt: string } | { kind: "error"; message: string };
 

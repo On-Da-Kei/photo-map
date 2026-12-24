@@ -35,3 +35,14 @@ test("きれいモードの表示用は、元の写真と同じ大きさに日�
   const { stampedSize, ORIGINAL_MAX_EDGE } = await import("@/components/camera/capture");
   expect(stampedSize(4032, 3024)).toEqual(fitSize(4032, 3024, ORIGINAL_MAX_EDGE));
 });
+
+test("フィルターの計算はプレビューでも保存でも同じ粗さ（カメラ映像の大きさや出力の大きさによらない）", async () => {
+  const { filterLowSize, FILTER_BASE_EDGE } = await import("@/components/camera/capture");
+  const { PRESETS } = await import("@/lib/filter/heisei");
+  const p = PRESETS.compact.params;
+  const want = fitSize(4032, 3024, Math.round(FILTER_BASE_EDGE * p.scale));
+  expect(filterLowSize(4032, 3024, p)).toEqual(want);
+  expect(filterLowSize(1920, 1440, p)).toEqual(want);
+  // 平成感を強めるため、保存する写真の実際の細かさは長辺1000px未満にする
+  expect(Math.max(want.width, want.height)).toBeLessThan(1000);
+});

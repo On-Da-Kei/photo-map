@@ -6,7 +6,7 @@ export type FilterParams = {
   grain: number;       // 粒子
   vignette: number;    // 周辺減光
   bloom: number;       // ハイライトのにじみ
-  scale: number;       // 撮影時の縮小率（呼び出し側が使う）
+  scale: number;       // 粗さ。FILTER_BASE_EDGE（capture.ts）に掛けた長辺で計算する
 };
 
 export type PresetId = "compact" | "utsurun" | "night";

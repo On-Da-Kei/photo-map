@@ -6,6 +6,14 @@ export const ORIGINAL_MAX_EDGE = 4032;
 // フィルター版は甘い解像感が持ち味なので、元より小さくてよい
 export const FILTERED_MAX_EDGE = 2400;
 export const JPEG_QUALITY = 0.92;
+// 平成フィルターは、この長辺 × params.scale の粗さで色や粒子を計算する。
+// プレビューと保存で同じ値を使うので、撮る前に見たままの写りで保存される
+export const FILTER_BASE_EDGE = 960;
+
+/** フィルターを計算する粗い画像の大きさ（プレビューと保存で共通） */
+export function filterLowSize(sw: number, sh: number, params: FilterParams) {
+  return fitSize(sw, sh, Math.round(FILTER_BASE_EDGE * params.scale));
+}
 
 export function fitSize(w: number, h: number, maxEdge: number): { width: number; height: number } {
   const s = Math.min(1, maxEdge / Math.max(w, h));
@@ -49,7 +57,7 @@ export function renderOriginal(src: CanvasImageSource, sw: number, sh: number) {
 }
 
 /**
- * 平成フィルター版。params.scale の解像度で処理してから拡大し（甘い解像感）、
+ * 平成フィルター版。filterLowSize の粗さで処理してから maxEdge まで拡大し（甘い解像感）、
  * 最後に日付を写し込む。
  * プレビューでは reuse に同じキャンバスを渡し、毎フレームの確保を避ける（iOS のキャンバスメモリ上限対策）。
  */
@@ -58,8 +66,7 @@ export function renderFiltered(
   maxEdge = FILTERED_MAX_EDGE, seed?: number, reuse?: { low: HTMLCanvasElement; out: HTMLCanvasElement },
 ) {
   const out = fitSize(sw, sh, maxEdge);
-  const lw = Math.max(1, Math.round(out.width * params.scale));
-  const lh = Math.max(1, Math.round(out.height * params.scale));
+  const { width: lw, height: lh } = filterLowSize(sw, sh, params);
   const low = canvas(lw, lh, reuse?.low);
   const lctx = ctx2d(low, { willReadFrequently: true });
   lctx.drawImage(src, 0, 0, lw, lh);
@@ -70,7 +77,7 @@ export function renderFiltered(
   const c = canvas(out.width, out.height, reuse?.out);
   const ctx = ctx2d(c);
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "low";
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(low, 0, 0, out.width, out.height);
   drawDateStamp(ctx, date, out.width, out.height);
   return c;

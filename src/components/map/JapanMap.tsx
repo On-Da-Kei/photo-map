@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath } from "d3-geo";
 import { select } from "d3-selection";
 import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
 import { fillFor } from "@/lib/map/scale";
-import { IDENTITY, USER_MAX_K, userZoomLimits, zoomTo } from "@/lib/map/zoom";
+import { IDENTITY, svgTransform, tweenTransform, USER_MAX_K, userZoomLimits, zoomTo, type Transform } from "@/lib/map/zoom";
 import { prefTapTarget } from "@/lib/map/tap";
 import { focusBounds, withoutRemoteIslands, type Bounds } from "@/lib/map/bounds";
 import type { PhotoDTO } from "@/lib/photos/repo";
@@ -18,6 +18,7 @@ type PrefProps = { prefCode: string; prefName: string };
 type CityProps = { code: string; cityName: string };
 
 const W = 800, H = 900;
+const ANIM_MS = 600;
 
 /** onReset / onLogout を渡すと、デモ版の「デモをリセット」「ログアウト」ボタンを出す */
 export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?: () => void; onLogout?: () => void }) {
@@ -56,6 +57,28 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
   const v = { k: user.k * t.k, x: user.x + user.k * t.x, y: user.y + user.k * t.y };
 
   const hasMap = Boolean(path && japan.fc);
+
+  // 拡大は SVG の transform 属性で1コマずつ描き直す。
+  // CSS の transform で動かすと、iPhone の Safari が拡大後に一部のタイルを描き直さず、境界線が欠けることがあるため
+  const gRef = useRef<SVGGElement>(null);
+  const shown = useRef<Transform>(IDENTITY);
+  useLayoutEffect(() => {
+    const g = gRef.current;
+    if (!g) return;
+    const to = { k: v.k, x: v.x, y: v.y };
+    const paint = (tr: Transform) => { shown.current = tr; g.setAttribute("transform", svgTransform(tr)); };
+    // 指で動かしている間はそのまま追従させる
+    if (gesturing) return paint(to);
+    const from = shown.current;
+    if (from.k === to.k && from.x === to.x && from.y === to.y) return paint(to);
+    const start = performance.now();
+    let raf = requestAnimationFrame(function step(now) {
+      const p = (now - start) / ANIM_MS;
+      paint(tweenTransform(from, to, p));
+      if (p < 1) raf = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [v.k, v.x, v.y, gesturing, hasMap]);
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -139,7 +162,7 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
         {path && japan.fc && (
           <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full touch-none" role="img"
             aria-label={selected ? `${selected.properties.prefName}の地図` : "日本地図"}>
-            <g style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})`, transformOrigin: "0 0", transition: gesturing ? "none" : "transform 600ms cubic-bezier(.3,.7,.2,1)" }}>
+            <g ref={gRef}>
               {japan.fc.features.map((f, i) => {
                 const code = f.properties.prefCode;
                 const isSel = code === pref;
