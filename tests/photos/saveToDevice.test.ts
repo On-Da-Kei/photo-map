@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { photoFileName, saveToDevice } from "@/lib/photos/saveToDevice";
+import { photoFileName, saveManyToDevice, saveToDevice } from "@/lib/photos/saveToDevice";
 
 const blob = new Blob(["jpeg"], { type: "image/jpeg" });
 
@@ -25,4 +25,24 @@ test("共有できない端末（PC など）ではダウンロードする", as
   const download = vi.fn();
   expect(await saveToDevice(blob, "a.jpg", { nav: {}, download })).toBe("downloaded");
   expect(download).toHaveBeenCalledWith(blob, "a.jpg");
+});
+
+test("複数枚は1回の共有メニューでまとめて渡す（iPhone では「N枚の画像を保存」）", async () => {
+  const share = vi.fn().mockResolvedValue(undefined);
+  const nav = { canShare: () => true, share };
+  const r = await saveManyToDevice([{ blob, name: "a.jpg" }, { blob, name: "b.jpg" }], { nav, download: vi.fn() });
+  expect(r).toBe("shared");
+  expect((share.mock.calls[0][0].files as File[]).map((f) => f.name)).toEqual(["a.jpg", "b.jpg"]);
+});
+
+test("同じ分に撮った写真はファイル名がぶつからないよう番号を付ける", async () => {
+  const share = vi.fn().mockResolvedValue(undefined);
+  await saveManyToDevice([{ blob, name: "a.jpg" }, { blob, name: "a.jpg" }, { blob, name: "a.jpg" }], { nav: { canShare: () => true, share }, download: vi.fn() });
+  expect((share.mock.calls[0][0].files as File[]).map((f) => f.name)).toEqual(["a.jpg", "a-2.jpg", "a-3.jpg"]);
+});
+
+test("共有できない端末では1枚ずつダウンロードする", async () => {
+  const download = vi.fn();
+  expect(await saveManyToDevice([{ blob, name: "a.jpg" }, { blob, name: "b.jpg" }], { nav: {}, download })).toBe("downloaded");
+  expect(download.mock.calls.map((c) => c[1])).toEqual(["a.jpg", "b.jpg"]);
 });

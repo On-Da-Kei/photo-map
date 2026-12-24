@@ -25,14 +25,27 @@ function browserDownload(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export async function saveToDevice(
-  blob: Blob, name: string,
-  env: Env = { nav: navigator as ShareNav, download: browserDownload },
+const defaultEnv = (): Env => ({ nav: navigator as ShareNav, download: browserDownload });
+
+/** 同じ名前が続いたら -2, -3 … を付ける */
+function uniqueNames(names: string[]): string[] {
+  const seen = new Map<string, number>();
+  return names.map((n) => {
+    const c = (seen.get(n) ?? 0) + 1;
+    seen.set(n, c);
+    return c === 1 ? n : n.replace(/(\.[^.]+)?$/, (ext) => `-${c}${ext}`);
+  });
+}
+
+/** 何枚でも1回の共有メニューで渡す。共有できない端末では1枚ずつダウンロードする */
+export async function saveManyToDevice(
+  items: { blob: Blob; name: string }[], env: Env = defaultEnv(),
 ): Promise<"shared" | "downloaded" | "cancelled"> {
-  const file = new File([blob], name, { type: blob.type || "image/jpeg" });
-  if (env.nav.share && env.nav.canShare?.({ files: [file] })) {
+  const names = uniqueNames(items.map((i) => i.name));
+  const files = items.map((i, k) => new File([i.blob], names[k], { type: i.blob.type || "image/jpeg" }));
+  if (env.nav.share && env.nav.canShare?.({ files })) {
     try {
-      await env.nav.share({ files: [file] });
+      await env.nav.share({ files });
       return "shared";
     } catch (e) {
       // 共有メニューを閉じただけ
@@ -40,6 +53,10 @@ export async function saveToDevice(
       throw e;
     }
   }
-  env.download(blob, name);
+  items.forEach((i, k) => env.download(i.blob, names[k]));
   return "downloaded";
+}
+
+export function saveToDevice(blob: Blob, name: string, env: Env = defaultEnv()) {
+  return saveManyToDevice([{ blob, name }], env);
 }
