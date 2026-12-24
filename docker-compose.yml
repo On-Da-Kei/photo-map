@@ -1,6 +1,7 @@
 services:
   db:
     image: postgis/postgis:16-3.4
+    restart: unless-stopped # Docker が起動したら DB も自動で起動する
     environment:
       POSTGRES_USER: photomap
       POSTGRES_PASSWORD: photomap

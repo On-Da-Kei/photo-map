@@ -83,6 +83,14 @@ npm run import:n03 -- path/to/N03-xxxx.shp     # Shapefile で文字化けした
 npm run build && npm run start     # http://localhost:3000
 ```
 
+### PC の起動時に自動で立ち上げる（Windows）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
+```
+
+サインインすると、Docker Desktop と DB を起動してから 3000 番でアプリを立ち上げます（ログは `data/logs/family.log`）。コードを更新したら `npm run build` をしてから PC を再起動するか、タスク スケジューラで「HeiseiPhotoMap」を終了→実行し直します。
+
 ### iPhone で使う
 
 カメラと位置情報は HTTPS でしか動きません。
