@@ -18,3 +18,12 @@ export function markIntroSeen(): void {
     // 保存できなくても、デモ自体は続けられる
   }
 }
+
+/** デモの「ログアウト」：次に開いたときも案内から始める（写真は残す） */
+export function clearIntroSeen(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // 消せなくても、案内画面には戻る
+  }
+}

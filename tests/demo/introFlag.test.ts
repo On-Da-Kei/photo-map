@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { hasSeenIntro, markIntroSeen } from "@/lib/demo/introFlag";
+import { clearIntroSeen, hasSeenIntro, markIntroSeen } from "@/lib/demo/introFlag";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -16,4 +16,14 @@ test("使えるときは、一度表示したら次からは出さない", () =>
   expect(hasSeenIntro()).toBe(false);
   markIntroSeen();
   expect(hasSeenIntro()).toBe(true);
+});
+
+test("ログアウトすると、次に開いたときはまた案内から始まる（localStorage が使えなくても落ちない）", () => {
+  const m = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v), removeItem: (k: string) => m.delete(k) });
+  markIntroSeen();
+  clearIntroSeen();
+  expect(hasSeenIntro()).toBe(false);
+  vi.stubGlobal("localStorage", { removeItem: () => { throw new DOMException("denied", "SecurityError"); } });
+  expect(() => clearIntroSeen()).not.toThrow();
 });

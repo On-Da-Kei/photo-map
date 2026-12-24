@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { JapanMap } from "@/components/map/JapanMap";
 import { getPhotoStore, type Stats } from "@/lib/photos/store";
 import { resetDemo, seedSamples } from "@/lib/demo/seed";
-import { hasSeenIntro, markIntroSeen } from "@/lib/demo/introFlag";
+import { clearIntroSeen, hasSeenIntro, markIntroSeen } from "@/lib/demo/introFlag";
 import { DemoIntro } from "./DemoIntro";
 
 type Phase = { kind: "checking" } | { kind: "intro" } | { kind: "loading" } | { kind: "ready"; stats: Stats } | { kind: "error"; message: string };
@@ -35,6 +35,12 @@ export function DemoHome() {
     load(seedSamples);
   };
 
+  // 本物のアプリでログイン画面に戻るのと同じく、案内画面に戻す（撮った写真は残す）
+  const logout = () => {
+    clearIntroSeen();
+    setPhase({ kind: "intro" });
+  };
+
   if (phase.kind === "intro") return <DemoIntro onStart={start} />;
   if (phase.kind === "error")
     return (
@@ -46,5 +52,5 @@ export function DemoHome() {
       </div>
     );
   if (phase.kind !== "ready") return <p className="dot p-6 text-sm">地図をひらいています…</p>;
-  return <JapanMap stats={phase.stats} onReset={() => load(resetDemo)} />;
+  return <JapanMap stats={phase.stats} onReset={() => load(resetDemo)} onLogout={logout} />;
 }

@@ -16,8 +16,8 @@ type CityProps = { code: string; cityName: string };
 
 const W = 800, H = 900;
 
-/** onReset を渡すとデモ版の「デモをリセット」ボタンを出す */
-export function JapanMap({ stats, onReset }: { stats: Stats; onReset?: () => void }) {
+/** onReset / onLogout を渡すと、デモ版の「デモをリセット」「ログアウト」ボタンを出す */
+export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?: () => void; onLogout?: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
   const pref = params.get("pref");
@@ -86,6 +86,9 @@ export function JapanMap({ stats, onReset }: { stats: Stats; onReset?: () => voi
           )}
           {onReset && (
             <button onClick={onReset} className="rounded-full border border-ink px-3 py-1 text-xs">デモをリセット</button>
+          )}
+          {onLogout && (
+            <button onClick={onLogout} className="rounded-full border border-ink px-3 py-1 text-xs">ログアウト</button>
           )}
         </div>
       </header>
