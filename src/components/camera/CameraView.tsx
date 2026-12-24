@@ -31,7 +31,7 @@ export function CameraView() {
     let stream: MediaStream | undefined;
     let cancelled = false;
     const media = navigator.mediaDevices
-      ? navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+      ? navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 4032 }, height: { ideal: 3024 } }, audio: false })
       : Promise.reject(new Error("no-media"));
     media
       .then((s) => {

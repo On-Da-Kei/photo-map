@@ -1,5 +1,6 @@
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+// 高画質（長辺4032px・品質92%）の JPEG が収まる大きさ
+export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 /** 日本の範囲かどうかまでは見ない（地球上の座標として妥当か） */
 export function parseCoords(lat: unknown, lng: unknown): { lat: number; lng: number } | null | "invalid" {

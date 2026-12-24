@@ -7,7 +7,7 @@ import { geoMercator, geoPath } from "d3-geo";
 import { select } from "d3-selection";
 import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
 import { fillFor } from "@/lib/map/scale";
-import { IDENTITY, zoomTo } from "@/lib/map/zoom";
+import { IDENTITY, USER_MAX_K, userZoomLimits, zoomTo } from "@/lib/map/zoom";
 import { prefTapTarget } from "@/lib/map/tap";
 import { focusBounds, withoutRemoteIslands, type Bounds } from "@/lib/map/bounds";
 import type { PhotoDTO } from "@/lib/photos/repo";
@@ -18,8 +18,6 @@ type PrefProps = { prefCode: string; prefName: string };
 type CityProps = { code: string; cityName: string };
 
 const W = 800, H = 900;
-// 指で拡大できる上限（県の画面での拡大と掛け合わさる）
-const USER_MAX_K = 8;
 
 /** onReset / onLogout を渡すと、デモ版の「デモをリセット」「ログアウト」ボタンを出す */
 export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?: () => void; onLogout?: () => void }) {
@@ -72,6 +70,14 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
     select(svg).call(z).on("dblclick.zoom", null);
     return () => { select(svg).on(".zoom", null); zoomRef.current = null; };
   }, [hasMap]);
+
+  // 県の画面では、縮めて日本全体を見渡し、遠くの県にも移れるようにする
+  useEffect(() => {
+    const z = zoomRef.current;
+    if (!z) return;
+    const lim = userZoomLimits({ k: t.k, x: t.x, y: t.y }, W, H);
+    z.scaleExtent(lim.scaleExtent).translateExtent(lim.translateExtent);
+  }, [t.k, t.x, t.y, hasMap]);
 
   // 県を開いた・切り替えた・全国に戻ったときは、指での拡大を解除してから県の拡大に任せる
   useEffect(() => {
@@ -158,6 +164,11 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
                   </path>
                 );
               })}
+              {/* 選んだ県の境界線は最後に重ねる。県は番号順に描くので、隣の県や市区町村に線の半分が隠れるため */}
+              {selected && (
+                <path d={prefD[japan.fc.features.indexOf(selected)]} fill="none" stroke="var(--ink)" strokeWidth={2}
+                  strokeLinejoin="round" vectorEffect="non-scaling-stroke" pointerEvents="none" />
+              )}
               {pref && pins.map((p) => {
                 if (p.lat == null || p.lng == null) return null;
                 const xy = projection!([p.lng, p.lat]);

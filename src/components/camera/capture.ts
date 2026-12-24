@@ -1,10 +1,13 @@
 import { applyHeisei, type FilterParams } from "@/lib/filter/heisei";
 import { drawDateStamp } from "@/lib/filter/stamp";
 
-export const MAX_EDGE = 1600;
-export const JPEG_QUALITY = 0.85;
+// 元の写真は iPhone の約1200万画素（4032×3024）まで。iOS Safari のキャンバス上限（約1677万画素）に収まる大きさ
+export const ORIGINAL_MAX_EDGE = 4032;
+// フィルター版は甘い解像感が持ち味なので、元より小さくてよい
+export const FILTERED_MAX_EDGE = 2400;
+export const JPEG_QUALITY = 0.92;
 
-export function fitSize(w: number, h: number, maxEdge = MAX_EDGE): { width: number; height: number } {
+export function fitSize(w: number, h: number, maxEdge: number): { width: number; height: number } {
   const s = Math.min(1, maxEdge / Math.max(w, h));
   return { width: Math.round(w * s), height: Math.round(h * s) };
 }
@@ -37,9 +40,9 @@ function ctx2d(c: HTMLCanvasElement, opts?: CanvasRenderingContext2DSettings) {
   return ctx;
 }
 
-/** 元画像（長辺1600まで）をそのまま描いたキャンバス */
+/** 元画像（長辺 ORIGINAL_MAX_EDGE まで）をそのまま描いたキャンバス */
 export function renderOriginal(src: CanvasImageSource, sw: number, sh: number) {
-  const { width, height } = fitSize(sw, sh);
+  const { width, height } = fitSize(sw, sh, ORIGINAL_MAX_EDGE);
   const c = canvas(width, height);
   ctx2d(c).drawImage(src, 0, 0, width, height);
   return c;
@@ -52,7 +55,7 @@ export function renderOriginal(src: CanvasImageSource, sw: number, sh: number) {
  */
 export function renderFiltered(
   src: CanvasImageSource, sw: number, sh: number, params: FilterParams, date: Date,
-  maxEdge = MAX_EDGE, seed?: number, reuse?: { low: HTMLCanvasElement; out: HTMLCanvasElement },
+  maxEdge = FILTERED_MAX_EDGE, seed?: number, reuse?: { low: HTMLCanvasElement; out: HTMLCanvasElement },
 ) {
   const out = fitSize(sw, sh, maxEdge);
   const lw = Math.max(1, Math.round(out.width * params.scale));
