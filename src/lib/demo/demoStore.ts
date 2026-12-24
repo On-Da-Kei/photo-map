@@ -15,15 +15,15 @@ export const GUEST_NAME = "ゲスト";
 /** デモ版：写真も判定もブラウザの中だけで完結させる */
 export function createDemoStore({ db, locate, objectUrl }: Deps): PhotoStore {
   // 同じ写真に毎回新しい blob: URL を作るとメモリが増え続けるので、写真ごとに1回だけ作る
-  const urls = new Map<string, { image: string; original: string }>();
+  const urls = new Map<string, { image: string; original: string; video: string | null }>();
   const toDTO = (p: LocalPhoto): PhotoDTO => {
     let u = urls.get(p.id);
-    if (!u) urls.set(p.id, (u = { image: objectUrl(p.filtered), original: objectUrl(p.original) }));
+    if (!u) urls.set(p.id, (u = { image: objectUrl(p.filtered), original: objectUrl(p.original), video: p.video ? objectUrl(p.video) : null }));
     return {
       id: p.id, userName: p.userName, filter: p.filter, takenAt: p.takenAt, lat: p.lat, lng: p.lng,
       prefCode: p.place?.prefCode ?? null, cityCode: p.place?.cityCode ?? null,
       cityName: p.place?.cityName ?? null, prefName: p.place?.prefName ?? null,
-      imageUrl: u.image, originalUrl: u.original,
+      imageUrl: u.image, originalUrl: u.original, videoUrl: u.video, durationMs: p.video ? (p.durationMs ?? null) : null,
     };
   };
   // 判定に使う地図ファイルが読めなくても（電波が悪いなど）、写真は場所未設定として残す
@@ -47,11 +47,12 @@ export function createDemoStore({ db, locate, objectUrl }: Deps): PhotoStore {
     listByPref: (prefCode) => list((p) => p.place?.prefCode === prefCode),
     listByCity: (cityCode) => list((p) => p.place?.cityCode === cityCode),
     listUnlocated: () => list((p) => !p.place),
-    async add({ original, filtered, filter, takenAt, coords }) {
+    async add({ original, filtered, filter, takenAt, coords, video }) {
       const place = coords ? await safeLocate(coords.lat, coords.lng) : null;
       await (await db()).put({
         id: crypto.randomUUID(), userName: GUEST_NAME, filter, takenAt: takenAt.toISOString(),
         lat: coords?.lat ?? null, lng: coords?.lng ?? null, place, original, filtered, sample: false,
+        ...(video ? { video: video.blob, durationMs: video.durationMs } : {}),
       });
       return { place };
     },

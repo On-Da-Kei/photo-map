@@ -46,3 +46,10 @@ test("フィルターの計算はプレビューでも保存でも同じ粗さ�
   // 平成感を強めるため、保存する写真の実際の細かさは長辺1000px未満にする
   expect(Math.max(want.width, want.height)).toBeLessThan(1000);
 });
+
+test("動画つきの送信フォームには、動画ファイルと長さ（ミリ秒）が入る", () => {
+  const f = buildUploadForm({ original: new Blob(["o"]), filtered: new Blob(["f"]), filter: "clear", takenAt: new Date(0), coords: null,
+    video: { blob: new Blob(["v"], { type: "video/mp4" }), durationMs: 1234.6 } });
+  expect((f.get("video") as Blob).type).toBe("video/mp4");
+  expect(f.get("durationMs")).toBe("1235");
+});

@@ -33,3 +33,7 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 CREATE INDEX IF NOT EXISTS photos_city_idx ON photos (city_code, taken_at DESC);
 CREATE INDEX IF NOT EXISTS photos_unlocated_idx ON photos (taken_at DESC) WHERE city_code IS NULL;
+
+-- 動画（あれば）。表紙は original_key / filtered_key の画像を使う
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS video_key text;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS duration_ms integer;

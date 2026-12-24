@@ -12,6 +12,9 @@ export type LocalPhoto = {
   original: Blob;
   filtered: Blob;
   sample: boolean;
+  /** 動画のときだけ */
+  video?: Blob;
+  durationMs?: number;
 };
 
 export interface LocalDb {

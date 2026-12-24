@@ -14,31 +14,37 @@ export type PhotoDTO = {
   prefName: string | null;
   imageUrl: string;
   originalUrl: string;
+  /** 動画のときだけ。写真は null */
+  videoUrl: string | null;
+  durationMs: number | null;
 };
 
-type Row = Omit<PhotoDTO, "imageUrl" | "originalUrl" | "takenAt"> & { takenAt: Date };
+type Row = Omit<PhotoDTO, "imageUrl" | "originalUrl" | "videoUrl" | "takenAt"> & { takenAt: Date; hasVideo: boolean };
 
-const toDTO = (r: Row): PhotoDTO => ({
+const toDTO = ({ hasVideo, ...r }: Row): PhotoDTO => ({
   ...r,
   takenAt: r.takenAt.toISOString(),
   imageUrl: `/api/photos/${r.id}/image`,
   originalUrl: `/api/photos/${r.id}/image?v=original`,
+  videoUrl: hasVideo ? `/api/photos/${r.id}/video` : null,
 });
 
 // 読みこみ時に DB へつながないよう、使うときに作る
 const select = () => sql`
   SELECT p.id, u.name AS "userName", p.filter, p.taken_at AS "takenAt", p.lat, p.lng,
-         p.pref_code AS "prefCode", p.city_code AS "cityCode", m.city_name AS "cityName", m.pref_name AS "prefName"
+         p.pref_code AS "prefCode", p.city_code AS "cityCode", m.city_name AS "cityName", m.pref_name AS "prefName",
+         (p.video_key IS NOT NULL) AS "hasVideo", p.duration_ms AS "durationMs"
   FROM photos p JOIN users u ON u.id = p.user_id LEFT JOIN municipalities m ON m.code = p.city_code`;
 
 export async function insertPhoto(p: {
   id: string; userId: string; originalKey: string; filteredKey: string; filter: string;
   takenAt: Date; lat: number | null; lng: number | null; place: Place | null;
+  videoKey?: string | null; durationMs?: number | null;
 }) {
   await sql`
-    INSERT INTO photos (id, user_id, original_key, filtered_key, filter, taken_at, lat, lng, pref_code, city_code)
+    INSERT INTO photos (id, user_id, original_key, filtered_key, filter, taken_at, lat, lng, pref_code, city_code, video_key, duration_ms)
     VALUES (${p.id}, ${p.userId}, ${p.originalKey}, ${p.filteredKey}, ${p.filter}, ${p.takenAt},
-            ${p.lat}, ${p.lng}, ${p.place?.prefCode ?? null}, ${p.place?.cityCode ?? null})`;
+            ${p.lat}, ${p.lng}, ${p.place?.prefCode ?? null}, ${p.place?.cityCode ?? null}, ${p.videoKey ?? null}, ${p.durationMs ?? null})`;
 }
 
 export async function listByCity(cityCode: string) {
@@ -61,9 +67,15 @@ export async function getPhotoKeys(id: string) {
 
 /** 写真の記録を消し、消すべきファイルのキーを返す。見つからなければ null */
 export async function deletePhoto(id: string): Promise<string[] | null> {
-  const [row] = await sql<{ originalKey: string; filteredKey: string }[]>`
-    DELETE FROM photos WHERE id = ${id} RETURNING original_key AS "originalKey", filtered_key AS "filteredKey"`;
-  return row ? [row.originalKey, row.filteredKey] : null;
+  const [row] = await sql<{ originalKey: string; filteredKey: string; videoKey: string | null }[]>`
+    DELETE FROM photos WHERE id = ${id}
+    RETURNING original_key AS "originalKey", filtered_key AS "filteredKey", video_key AS "videoKey"`;
+  return row ? [row.originalKey, row.filteredKey, ...(row.videoKey ? [row.videoKey] : [])] : null;
+}
+
+export async function getVideoKey(id: string): Promise<string | null> {
+  const [row] = await sql<{ videoKey: string | null }[]>`SELECT video_key AS "videoKey" FROM photos WHERE id = ${id}`;
+  return row?.videoKey ?? null;
 }
 
 /** 見つからなければ false */

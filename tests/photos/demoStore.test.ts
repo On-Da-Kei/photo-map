@@ -94,3 +94,15 @@ test("remove で消え、一覧と件数からも消える。ない写真は fal
   expect((await store.stats()).cities).toEqual({});
   expect(await store.remove(p.id)).toBe(false);
 });
+
+test("動画つきで保存すると、一覧に videoUrl と長さが出る（写真は null）", async () => {
+  const store = make();
+  await store.add({ original: img("o"), filtered: img("f"), filter: "clear", takenAt: new Date("2026-12-05T00:00:00Z"), coords: null,
+    video: { blob: new Blob(["v"], { type: "video/mp4" }), durationMs: 3000 } });
+  await add(store, "2026-12-04T00:00:00Z", null);
+  const [v, p] = await store.listUnlocated();
+  expect(v.videoUrl).toMatch(/^blob:test\//);
+  expect(v.durationMs).toBe(3000);
+  expect(p.videoUrl).toBeNull();
+  expect(p.durationMs).toBeNull();
+});

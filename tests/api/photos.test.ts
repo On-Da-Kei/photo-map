@@ -29,10 +29,11 @@ beforeEach(async () => {
 
 const jpeg = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" });
 
-function form(extra: Record<string, string> = {}, opts: { noFiltered?: boolean } = {}) {
+function form(extra: Record<string, string> = {}, opts: { noFiltered?: boolean; video?: Blob } = {}) {
   const f = new FormData();
   f.set("original", jpeg(), "o.jpg");
   if (!opts.noFiltered) f.set("filtered", jpeg(), "f.jpg");
+  if (opts.video) f.set("video", opts.video, "v");
   f.set("filter", "compact");
   f.set("takenAt", "2026-12-22T03:00:00.000Z");
   for (const [k, v] of Object.entries(extra)) f.set(k, v);
@@ -128,4 +129,51 @@ test("DELETE はログインなしなら 401、ない写真や不正な id は 4
   expect((await DELETE(new Request("http://t", { method: "DELETE" }), ctx("not-a-uuid"))).status).toBe(404);
   session.current = null;
   expect((await DELETE(new Request("http://t", { method: "DELETE" }), ctx(id))).status).toBe(401);
+});
+
+const { GET: GET_VIDEO } = await import("@/app/api/photos/[id]/video/route");
+const mp4 = (n = 1000) => new Blob([new Uint8Array(n).map((_, i) => i % 256)], { type: "video/mp4" });
+
+test("動画つきで POST すると、一覧に videoUrl と長さが出る（写真は videoUrl が null）", async () => {
+  const { id } = await (await POST(form({ durationMs: "12345" }, { video: mp4() }))).json();
+  const { id: photoId } = await (await POST(form())).json();
+  const list = await (await get("unlocated=1")).json();
+  const v = list.find((p: { id: string }) => p.id === id);
+  expect(v).toMatchObject({ videoUrl: `/api/photos/${id}/video`, durationMs: 12345 });
+  expect(list.find((p: { id: string }) => p.id === photoId).videoUrl).toBeNull();
+});
+
+test("動画は全体でも、Range で一部だけでも取り出せる（iPhone の再生に必要）", async () => {
+  const { id } = await (await POST(form({ durationMs: "1000" }, { video: mp4(1000) }))).json();
+  const full = await GET_VIDEO(new Request(`http://t/api/photos/${id}/video`), ctx(id));
+  expect(full.status).toBe(200);
+  expect(full.headers.get("Content-Type")).toBe("video/mp4");
+  expect(full.headers.get("Accept-Ranges")).toBe("bytes");
+  expect((await full.arrayBuffer()).byteLength).toBe(1000);
+
+  const part = await GET_VIDEO(new Request(`http://t/api/photos/${id}/video`, { headers: { Range: "bytes=10-19" } }), ctx(id));
+  expect(part.status).toBe(206);
+  expect(part.headers.get("Content-Range")).toBe("bytes 10-19/1000");
+  expect([...new Uint8Array(await part.arrayBuffer())]).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+
+  const bad = await GET_VIDEO(new Request(`http://t/api/photos/${id}/video`, { headers: { Range: "bytes=5000-" } }), ctx(id));
+  expect(bad.status).toBe(416);
+});
+
+test("動画でないファイルや長さのない動画は 400、大きすぎる動画は 413", async () => {
+  expect((await POST(form({ durationMs: "1000" }, { video: new Blob(["x"], { type: "text/plain" }) }))).status).toBe(400);
+  expect((await POST(form({}, { video: mp4() }))).status).toBe(400);
+});
+
+test("写真の id で動画を取り出すと 404、ログインなしは 401", async () => {
+  const { id } = await (await POST(form())).json();
+  expect((await GET_VIDEO(new Request("http://t"), ctx(id))).status).toBe(404);
+  session.current = null;
+  expect((await GET_VIDEO(new Request("http://t"), ctx(id))).status).toBe(401);
+});
+
+test("動画を削除すると動画ファイルも消える", async () => {
+  const { id } = await (await POST(form({ durationMs: "1000" }, { video: mp4() }))).json();
+  await DELETE(new Request("http://t", { method: "DELETE" }), ctx(id));
+  expect(await storage.get(`photos/${id}/video.mp4`)).toBeNull();
 });

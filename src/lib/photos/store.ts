@@ -7,7 +7,11 @@ import { openLocalDb, type LocalDb } from "@/lib/demo/localDb";
 import { locateClient } from "@/lib/geo/locateClient";
 
 export type Stats = { prefs: Record<string, number>; cities: Record<string, number>; unlocated: number };
-export type NewPhoto = { original: Blob; filtered: Blob; filter: string; takenAt: Date; coords: { lat: number; lng: number } | null };
+/** 動画のときは video を付け、original / filtered は表紙の画像にする */
+export type NewPhoto = {
+  original: Blob; filtered: Blob; filter: string; takenAt: Date; coords: { lat: number; lng: number } | null;
+  video?: { blob: Blob; durationMs: number };
+};
 
 /** 写真の保存先の窓口。家族用はサーバー（API）、デモ版はブラウザ内（IndexedDB） */
 export interface PhotoStore {

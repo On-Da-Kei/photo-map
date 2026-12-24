@@ -19,6 +19,11 @@ foreach ($procId in @($listen | Select-Object -ExpandProperty OwningProcess -Uni
   }
 }
 
+# Apply schema changes (schema.sql is safe to run again)
+Write-Output "migrating database..."
+cmd /c "npm run db:migrate"
+if ($LASTEXITCODE -ne 0) { throw "migration failed; the app was not restarted" }
+
 Write-Output "building..."
 cmd /c "npm run build"
 if ($LASTEXITCODE -ne 0) { throw "build failed; the app was not restarted" }

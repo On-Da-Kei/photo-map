@@ -22,12 +22,17 @@ export function fitSize(w: number, h: number, maxEdge: number): { width: number;
 
 export function buildUploadForm(input: {
   original: Blob; filtered: Blob; filter: string; takenAt: Date; coords: { lat: number; lng: number } | null;
+  video?: { blob: Blob; durationMs: number };
 }): FormData {
   const f = new FormData();
   f.set("original", input.original, "original.jpg");
   f.set("filtered", input.filtered, "filtered.jpg");
   f.set("filter", input.filter);
   f.set("takenAt", input.takenAt.toISOString());
+  if (input.video) {
+    f.set("video", input.video.blob, "video");
+    f.set("durationMs", String(Math.round(input.video.durationMs)));
+  }
   if (input.coords) {
     f.set("lat", String(input.coords.lat));
     f.set("lng", String(input.coords.lng));

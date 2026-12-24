@@ -1,6 +1,8 @@
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // 高画質（長辺4032px・品質92%）の JPEG が収まる大きさ
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
+// 動画は30秒まで。きれいモード（約8Mbps）でも収まる大きさ
+export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 /** 日本の範囲かどうかまでは見ない（地球上の座標として妥当か） */
 export function parseCoords(lat: unknown, lng: unknown): { lat: number; lng: number } | null | "invalid" {

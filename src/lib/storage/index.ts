@@ -27,4 +27,6 @@ export function setStorage(s: Storage | undefined) {
 export const photoKeys = (id: string) => ({
   original: `photos/${id}/original.jpg`,
   filtered: `photos/${id}/filtered.jpg`,
+  /** iPhone は mp4、ほかのブラウザは webm で録れることがある */
+  video: (type: string) => `photos/${id}/video.${type.includes("mp4") ? "mp4" : "webm"}`,
 });

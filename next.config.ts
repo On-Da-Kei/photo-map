@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   cacheComponents: true,
   experimental: {
-    // proxy は写真のアップロードも一度メモリに貯める。既定の10MBだと高画質の2枚（各最大20MB）が途中で切れる
-    proxyClientMaxBodySize: "45mb",
+    // proxy はアップロードも一度メモリに貯める。既定の10MBだと、写真2枚（各最大20MB）と動画（最大100MB）が途中で切れる
+    proxyClientMaxBodySize: "150mb",
   },
   partialPrefetching: true,
   turbopack: {
