@@ -8,15 +8,16 @@ import { fillFor } from "@/lib/map/scale";
 import { IDENTITY, zoomTo } from "@/lib/map/zoom";
 import { focusBounds, withoutRemoteIslands, type Bounds } from "@/lib/map/bounds";
 import type { PhotoDTO } from "@/lib/photos/repo";
+import { getPhotoStore, type Stats } from "@/lib/photos/store";
 import { useTopo } from "./useTopo";
 
-export type Stats = { prefs: Record<string, number>; cities: Record<string, number>; unlocated: number };
 type PrefProps = { prefCode: string; prefName: string };
 type CityProps = { code: string; cityName: string };
 
 const W = 800, H = 900;
 
-export function JapanMap({ stats }: { stats: Stats }) {
+/** onReset を渡すとデモ版の「デモをリセット」ボタンを出す */
+export function JapanMap({ stats, onReset }: { stats: Stats; onReset?: () => void }) {
   const router = useRouter();
   const params = useSearchParams();
   const pref = params.get("pref");
@@ -45,7 +46,7 @@ export function JapanMap({ stats }: { stats: Stats }) {
   useEffect(() => {
     if (!pref) return;
     let alive = true;
-    fetch(`/api/photos?pref=${pref}`).then((r) => (r.ok ? r.json() : [])).then((p) => alive && setPins(p));
+    getPhotoStore().listByPref(pref).then((p) => alive && setPins(p), () => alive && setPins([]));
     return () => { alive = false; };
   }, [pref]);
 
@@ -77,11 +78,16 @@ export function JapanMap({ stats }: { stats: Stats }) {
             <p className="dot mt-1 text-sm">{visitedCities} 市区町村</p>
           </div>
         )}
-        {stats.unlocated > 0 && (
-          <Link href="/unlocated" className="rounded-full bg-ink px-3 py-1 text-xs text-print">
-            場所未設定 {stats.unlocated}
-          </Link>
-        )}
+        <div className="flex flex-col items-end gap-2">
+          {stats.unlocated > 0 && (
+            <Link href="/unlocated" className="rounded-full bg-ink px-3 py-1 text-xs text-print">
+              場所未設定 {stats.unlocated}
+            </Link>
+          )}
+          {onReset && (
+            <button onClick={onReset} className="rounded-full border border-ink px-3 py-1 text-xs">デモをリセット</button>
+          )}
+        </div>
       </header>
 
       <div className="relative flex-1">

@@ -11,11 +11,14 @@ const cache = new Map<string, Promise<FeatureCollection>>();
 export function loadTopo<P>(name: string, object: string): Promise<FeatureCollection<Geometry, P>> {
   const key = `${name}:${object}`;
   if (!cache.has(key)) {
-    cache.set(key, fetch(`/topo/${name}.json`).then(async (r) => {
+    const p = fetch(`/topo/${name}.json`).then(async (r) => {
       if (!r.ok) throw new Error(`地図データ ${name}.json が見つかりません`);
       const topo = (await r.json()) as Topology;
       return feature(topo, topo.objects[object] as GeometryCollection) as FeatureCollection;
-    }));
+    });
+    // 失敗（電波切れなど）は覚えておかず、次に呼ばれたときにもう一度取りに行く
+    p.catch(() => cache.delete(key));
+    cache.set(key, p);
   }
   return cache.get(key)! as Promise<FeatureCollection<Geometry, P>>;
 }

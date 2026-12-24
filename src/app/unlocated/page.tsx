@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/current";
 import { listUnlocated } from "@/lib/photos/repo";
 import { UnlocatedList } from "@/components/photo/UnlocatedList";
+import { DemoUnlocated } from "@/components/demo/DemoUnlocated";
+import { IS_DEMO } from "@/lib/demo/flag";
 
 async function Unlocated() {
   if (!(await getSession())) redirect("/login");
@@ -17,7 +19,7 @@ export default function UnlocatedPage() {
       <h1 className="mt-2 text-2xl font-bold">場所が未設定の写真</h1>
       <p className="mb-6 text-sm">写真をえらんで、撮った場所を地図でタップしてください。</p>
       <Suspense fallback={<p className="dot text-sm">読みこみ中…</p>}>
-        <Unlocated />
+        {IS_DEMO ? <DemoUnlocated /> : <Unlocated />}
       </Suspense>
     </main>
   );

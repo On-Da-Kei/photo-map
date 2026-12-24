@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/current";
 import { getMunicipality, listByCity } from "@/lib/photos/repo";
 import { Album } from "@/components/photo/Album";
+import { DemoCity } from "@/components/demo/DemoCity";
+import { IS_DEMO } from "@/lib/demo/flag";
 
 async function CityAlbum({ params }: { params: Promise<{ code: string }> }) {
   if (!(await getSession())) redirect("/login");
@@ -21,10 +23,16 @@ async function CityAlbum({ params }: { params: Promise<{ code: string }> }) {
   );
 }
 
+async function DemoCityFromParams({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  if (!/^\d{5}$/.test(code)) notFound();
+  return <DemoCity code={code} />;
+}
+
 export default function CityPage(props: { params: Promise<{ code: string }> }) {
   return (
     <Suspense fallback={<p className="dot p-6 text-sm">アルバムをひらいています…</p>}>
-      <CityAlbum params={props.params} />
+      {IS_DEMO ? <DemoCityFromParams params={props.params} /> : <CityAlbum params={props.params} />}
     </Suspense>
   );
 }

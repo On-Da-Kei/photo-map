@@ -44,6 +44,7 @@
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
     "mapshaper": "^0.8.25",
     "tailwindcss": "4.3.3",

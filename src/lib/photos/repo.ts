@@ -25,7 +25,8 @@ const toDTO = (r: Row): PhotoDTO => ({
   originalUrl: `/api/photos/${r.id}/image?v=original`,
 });
 
-const select = sql`
+// 読みこみ時に DB へつながないよう、使うときに作る
+const select = () => sql`
   SELECT p.id, u.name AS "userName", p.filter, p.taken_at AS "takenAt", p.lat, p.lng,
          p.pref_code AS "prefCode", p.city_code AS "cityCode", m.city_name AS "cityName", m.pref_name AS "prefName"
   FROM photos p JOIN users u ON u.id = p.user_id LEFT JOIN municipalities m ON m.code = p.city_code`;
@@ -41,15 +42,15 @@ export async function insertPhoto(p: {
 }
 
 export async function listByCity(cityCode: string) {
-  return (await sql<Row[]>`${select} WHERE p.city_code = ${cityCode} ORDER BY p.taken_at DESC`).map(toDTO);
+  return (await sql<Row[]>`${select()} WHERE p.city_code = ${cityCode} ORDER BY p.taken_at DESC`).map(toDTO);
 }
 
 export async function listByPref(prefCode: string) {
-  return (await sql<Row[]>`${select} WHERE p.pref_code = ${prefCode} ORDER BY p.taken_at DESC`).map(toDTO);
+  return (await sql<Row[]>`${select()} WHERE p.pref_code = ${prefCode} ORDER BY p.taken_at DESC`).map(toDTO);
 }
 
 export async function listUnlocated() {
-  return (await sql<Row[]>`${select} WHERE p.city_code IS NULL ORDER BY p.taken_at DESC`).map(toDTO);
+  return (await sql<Row[]>`${select()} WHERE p.city_code IS NULL ORDER BY p.taken_at DESC`).map(toDTO);
 }
 
 export async function getPhotoKeys(id: string) {
