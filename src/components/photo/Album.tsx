@@ -7,7 +7,8 @@ import { photoFileName, saveManyToDevice } from "@/lib/photos/saveToDevice";
 import { getPhotoStore } from "@/lib/photos/store";
 import { removeMany } from "@/lib/photos/removeMany";
 import { ConfirmDelete } from "./ConfirmDelete";
-import { PhotoGrid } from "./PhotoGrid";
+import { groupByMonth, PhotoGrid } from "./PhotoGrid";
+import { neighbor } from "@/lib/photos/swipe";
 import { PhotoViewer } from "./PhotoViewer";
 
 /** onRemoved を渡すと、消した写真をそこへ知らせる（デモ版）。渡さなければサーバーから読み直す（家族用） */
@@ -17,6 +18,14 @@ export function Album({ photos: all, onRemoved }: { photos: PhotoDTO[]; onRemove
   const [gone, setGone] = useState(new Set<string>());
   const photos = all.filter((p) => !gone.has(p.id));
   const [open, setOpen] = useState<PhotoDTO | null>(null);
+  // 前後の移動は、アルバムに並んでいる順（月ごと・新しい順）にする
+  const order = groupByMonth(photos).flatMap((g) => g.photos);
+  const ids = order.map((p) => p.id);
+  const go = (dir: "next" | "prev") => {
+    const id = open && neighbor(ids, open.id, dir);
+    const next = id ? order.find((p) => p.id === id) : null;
+    if (next) setOpen(next);
+  };
   // 消す前の確認に出す写真
   const [confirm, setConfirm] = useState<string[] | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -114,7 +123,12 @@ export function Album({ photos: all, onRemoved }: { photos: PhotoDTO[]; onRemove
           </div>
         </div>
       )}
-      {open && <PhotoViewer photo={open} onClose={() => setOpen(null)} onDelete={() => setConfirm([open.id])} />}
+      {open && (
+        <PhotoViewer key={open.id} photo={open} onClose={() => setOpen(null)} onDelete={() => setConfirm([open.id])}
+          onPrev={neighbor(ids, open.id, "prev") ? () => go("prev") : undefined}
+          onNext={neighbor(ids, open.id, "next") ? () => go("next") : undefined}
+          position={{ index: ids.indexOf(open.id), total: ids.length }} />
+      )}
       {confirm && <ConfirmDelete count={confirm.length} busy={deleting} onConfirm={() => remove(confirm)} onCancel={() => setConfirm(null)} />}
     </>
   );
