@@ -81,3 +81,18 @@ export function toJpeg(c: HTMLCanvasElement): Promise<Blob> {
     c.toBlob((b) => (b ? resolve(b) : reject(new Error("画像の変換に失敗しました"))), "image/jpeg", JPEG_QUALITY),
   );
 }
+
+/** 「きれい」の表示用の大きさ（元の写真と同じ） */
+export function stampedSize(sw: number, sh: number) {
+  return fitSize(sw, sh, ORIGINAL_MAX_EDGE);
+}
+
+/** 「きれい」の表示用：画質はそのままに、日付だけ写し込む */
+export function renderStamped(src: CanvasImageSource, sw: number, sh: number, date: Date) {
+  const { width, height } = stampedSize(sw, sh);
+  const c = canvas(width, height);
+  const ctx = ctx2d(c);
+  ctx.drawImage(src, 0, 0, width, height);
+  drawDateStamp(ctx, date, width, height);
+  return c;
+}

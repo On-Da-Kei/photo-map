@@ -30,3 +30,8 @@ test("元の写真は長辺4032px（iPhone の約1200万画素）までそのま
   expect(ORIGINAL_MAX_EDGE * ORIGINAL_MAX_EDGE * 0.75).toBeLessThan(16_777_216);
   expect(JPEG_QUALITY).toBeGreaterThanOrEqual(0.9);
 });
+
+test("きれいモードの表示用は、元の写真と同じ大きさに日付だけ入れる", async () => {
+  const { stampedSize, ORIGINAL_MAX_EDGE } = await import("@/components/camera/capture");
+  expect(stampedSize(4032, 3024)).toEqual(fitSize(4032, 3024, ORIGINAL_MAX_EDGE));
+});

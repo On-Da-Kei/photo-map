@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isFilteredMode, MODES, PRESETS, type ModeId } from "@/lib/filter/heisei";
 import { getPhotoStore } from "@/lib/photos/store";
-import { renderFiltered, renderOriginal, toJpeg } from "./capture";
+import { renderFiltered, renderOriginal, renderStamped, toJpeg } from "./capture";
+import { DateOverlay } from "./DateOverlay";
 import { useGeolocation } from "./useGeolocation";
 import { SaveToDeviceButton } from "@/components/photo/SaveToDeviceButton";
 
@@ -82,8 +83,10 @@ export function CameraView() {
     try {
       const takenAt = new Date();
       const original = await toJpeg(renderOriginal(src, w, h));
-      // 「きれい」はフィルターも日付も付けず、元の写真をそのまま表示用にも使う
-      const filtered = isFilteredMode(preset) ? await toJpeg(renderFiltered(src, w, h, PRESETS[preset].params, takenAt)) : original;
+      // 「きれい」はフィルターをかけず、日付だけ入れる（元の写真は日付なしで残す）
+      const filtered = await toJpeg(isFilteredMode(preset)
+        ? renderFiltered(src, w, h, PRESETS[preset].params, takenAt)
+        : renderStamped(src, w, h, takenAt));
       const { place } = await getPhotoStore().add({ original, filtered, filter: preset, takenAt, coords });
       setResult({ kind: "saved", place: place ? place.cityName : null, photo: filtered, takenAt: takenAt.toISOString() });
     } catch (e) {
@@ -116,8 +119,11 @@ export function CameraView() {
 
       <div className="relative flex flex-1 items-center justify-center overflow-hidden">
         {/* display:none だと iOS Safari がフレームを更新しないことがあるので、見えない大きさで置いておく */}
-        <video ref={videoRef} playsInline muted autoPlay aria-hidden
-          className={!cameraError && !isFilteredMode(preset) ? "max-h-full max-w-full object-contain" : "pointer-events-none absolute h-px w-px opacity-0"} />
+        {/* 「きれい」は映像をそのまま見せ、日付だけ重ねる */}
+        <div className={!cameraError && !isFilteredMode(preset) ? "relative max-h-full max-w-full" : "pointer-events-none absolute h-px w-px opacity-0"}>
+          <video ref={videoRef} playsInline muted autoPlay aria-hidden className="block max-h-full max-w-full" />
+          {!cameraError && !isFilteredMode(preset) && <DateOverlay />}
+        </div>
         {cameraError ? (
           <p className="max-w-xs px-6 text-center text-sm leading-relaxed text-white/80">{cameraError}</p>
         ) : (

@@ -21,12 +21,11 @@ export function PhotoViewer({ photo, onClose }: { photo: PhotoDTO; onClose: () =
       <div className="flex items-center justify-between gap-2 p-4 pt-[max(env(safe-area-inset-top),16px)]">
         <button onClick={onClose} className="text-sm">とじる</button>
         <div className="flex items-center gap-2">
-          {/* 「きれい」は元の写真しかないので切り替えを出さない */}
-          {isFilteredMode(photo.filter) && (
-            <button onClick={() => setOriginal((v) => !v)} className="rounded-full bg-white/15 px-3 py-1 text-xs">
-              {original ? `${filterLabel}で見る` : "元の写真を見る"}
-            </button>
-          )}
+          <button onClick={() => setOriginal((v) => !v)} className="rounded-full bg-white/15 px-3 py-1 text-xs">
+            {isFilteredMode(photo.filter)
+              ? (original ? `${filterLabel}で見る` : "元の写真を見る")
+              : (original ? "日付ありで見る" : "日付なしで見る")}
+          </button>
           {/* いま表示している方（フィルター版か元の写真）を保存する */}
           <SaveToDeviceButton url={src} takenAt={photo.takenAt} className="rounded-full bg-white/15 px-3 py-1 text-xs" />
         </div>
