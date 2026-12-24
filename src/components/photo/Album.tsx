@@ -29,7 +29,8 @@ export function Album({ photos: all, onRemoved }: { photos: PhotoDTO[]; onRemove
 
   const load = (p: PhotoDTO) => {
     if (blobs.current.has(p.id)) return;
-    const req = fetch(p.imageUrl).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))));
+    // 動画は動画そのものを保存する
+    const req = fetch(p.videoUrl ?? p.imageUrl).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))));
     blobs.current.set(p.id, req);
     req.then(
       () => setReady((s) => new Set(s).add(p.id)),
@@ -59,7 +60,10 @@ export function Album({ photos: all, onRemoved }: { photos: PhotoDTO[]; onRemove
   const save = async () => {
     setMessage(null);
     try {
-      const items = await Promise.all(chosen.map(async (p) => ({ blob: await blobs.current.get(p.id)!, name: photoFileName(p.takenAt) })));
+      const items = await Promise.all(chosen.map(async (p) => {
+        const blob = await blobs.current.get(p.id)!;
+        return { blob, name: photoFileName(p.takenAt, blob.type) };
+      }));
       const r = await saveManyToDevice(items);
       if (r === "cancelled") return;
       setMessage(r === "downloaded" ? `${items.length}枚をダウンロードしました` : null);

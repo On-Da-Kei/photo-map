@@ -12,10 +12,11 @@ type Env = { nav: ShareNav; download: (blob: Blob, name: string) => void };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** 撮影日時（端末の時刻）からファイル名を作る */
-export function photoFileName(takenAt: string): string {
+/** 撮影日時（端末の時刻）からファイル名を作る。拡張子はファイルの種類に合わせる */
+export function photoFileName(takenAt: string, type = "image/jpeg"): string {
   const d = new Date(takenAt);
-  return `heisei-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
+  const ext = type.startsWith("video/mp4") ? "mp4" : type.startsWith("video/") ? "webm" : "jpg";
+  return `heisei-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
 }
 
 function browserDownload(blob: Blob, name: string) {

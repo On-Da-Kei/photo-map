@@ -29,7 +29,7 @@ export function SaveToDeviceButton({ takenAt, className, ...src }: Props) {
     if (!blob) return;
     setMessage(null);
     try {
-      const r = await saveToDevice(blob, photoFileName(takenAt));
+      const r = await saveToDevice(blob, photoFileName(takenAt, blob.type));
       if (r === "downloaded") setMessage("ダウンロードしました");
     } catch {
       setMessage("保存できませんでした");

@@ -1,6 +1,7 @@
 "use client";
 
 import type { PhotoDTO } from "@/lib/photos/repo";
+import { formatDuration } from "@/components/camera/recorder";
 
 export function groupByMonth(photos: PhotoDTO[]) {
   const groups = new Map<string, { label: string; photos: PhotoDTO[] }>();
@@ -27,9 +28,14 @@ export function PhotoGrid({ photos, onSelect, selected }: { photos: PhotoDTO[]; 
                 <button onClick={() => onSelect(p)}
                   className={`relative block w-full bg-print p-1 pb-3 shadow-[0_1px_2px_rgb(31_42_68/0.25)] ${selected?.has(p.id) ? "outline-3 outline-stamp" : ""}`}
                   aria-pressed={selected ? selected.has(p.id) : undefined}
-                  aria-label={`${new Date(p.takenAt).toLocaleDateString("ja-JP")}の写真を${selected ? "選ぶ" : "開く"}`}>
+                  aria-label={`${new Date(p.takenAt).toLocaleDateString("ja-JP")}の${p.videoUrl ? "動画" : "写真"}を${selected ? "選ぶ" : "開く"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.imageUrl} alt="" loading="lazy" className={`aspect-[4/3] w-full object-cover ${selected && !selected.has(p.id) ? "opacity-60" : ""}`} />
+                  {p.videoUrl && (
+                    <span className="dot absolute bottom-4 left-2 rounded bg-black/65 px-1.5 py-0.5 text-[11px] text-white">
+                      ▶ {formatDuration(p.durationMs ?? 0)}
+                    </span>
+                  )}
                   {selected?.has(p.id) && (
                     <span aria-hidden className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-stamp text-sm font-bold text-black">✓</span>
                   )}

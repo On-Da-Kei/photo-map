@@ -46,3 +46,9 @@ test("共有できない端末では1枚ずつダウンロードする", async (
   expect(await saveManyToDevice([{ blob, name: "a.jpg" }, { blob, name: "b.jpg" }], { nav: {}, download })).toBe("downloaded");
   expect(download.mock.calls.map((c) => c[1])).toEqual(["a.jpg", "b.jpg"]);
 });
+
+test("動画のファイル名は種類に合わせた拡張子にする", () => {
+  expect(photoFileName("2026-12-24T06:30:00.000Z", "video/mp4")).toBe("heisei-20261224-1530.mp4");
+  expect(photoFileName("2026-12-24T06:30:00.000Z", "video/webm;codecs=vp9")).toBe("heisei-20261224-1530.webm");
+  expect(photoFileName("2026-12-24T06:30:00.000Z", "image/jpeg")).toBe("heisei-20261224-1530.jpg");
+});
