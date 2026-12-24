@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { geoMercator, geoPath } from "d3-geo";
+import { select } from "d3-selection";
+import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
 import { fillFor } from "@/lib/map/scale";
 import { IDENTITY, zoomTo } from "@/lib/map/zoom";
+import { prefTapTarget } from "@/lib/map/tap";
 import { focusBounds, withoutRemoteIslands, type Bounds } from "@/lib/map/bounds";
 import type { PhotoDTO } from "@/lib/photos/repo";
 import { getPhotoStore, type Stats } from "@/lib/photos/store";
@@ -15,6 +18,8 @@ type PrefProps = { prefCode: string; prefName: string };
 type CityProps = { code: string; cityName: string };
 
 const W = 800, H = 900;
+// 指で拡大できる上限（県の画面での拡大と掛け合わさる）
+const USER_MAX_K = 8;
 
 /** onReset / onLogout を渡すと、デモ版の「デモをリセット」「ログアウト」ボタンを出す */
 export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?: () => void; onLogout?: () => void }) {
@@ -24,6 +29,12 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
   const japan = useTopo<PrefProps>("japan", "prefs");
   const cities = useTopo<CityProps>(pref, "cities");
   const [pins, setPins] = useState<PhotoDTO[]>([]);
+  // 指での拡大・移動。Safari のページ拡大ではなく地図だけを動かす（県を切り替えると元に戻す）
+  const svgRef = useRef<SVGSVGElement>(null);
+  const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+  const [user, setUser] = useState({ k: 1, x: 0, y: 0 });
+  // 指で動かしている最中だけアニメーションを止めて、指に追従させる
+  const [gesturing, setGesturing] = useState(false);
 
   const projection = useMemo(
     () => (japan.fc ? geoMercator().fitExtent([[16, 16], [W - 16, H - 16]], withoutRemoteIslands(japan.fc)) : null),
@@ -42,6 +53,30 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
     [path, cities.fc, stats.cities],
   );
   const t = selected && path ? zoomTo(focusBounds(selected, path, photoBounds), W, H, 0.86) : IDENTITY;
+  // 県の拡大（t）の上に指での拡大（user）を重ねた1つの変換にする。
+  // SVG の中で CSS の変換を入れ子にすると、ブラウザによって押した位置の判定がずれるため
+  const v = { k: user.k * t.k, x: user.x + user.k * t.x, y: user.y + user.k * t.y };
+
+  const hasMap = Boolean(path && japan.fc);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const z = zoom<SVGSVGElement, unknown>()
+      .scaleExtent([1, USER_MAX_K])
+      .translateExtent([[0, 0], [W, H]])
+      .on("start", (e) => { if (e.sourceEvent) setGesturing(true); })
+      .on("zoom", (e) => setUser({ k: e.transform.k, x: e.transform.x, y: e.transform.y }))
+      .on("end", () => setGesturing(false));
+    zoomRef.current = z;
+    // ダブルタップは県を開く操作と重なるので拡大に使わない
+    select(svg).call(z).on("dblclick.zoom", null);
+    return () => { select(svg).on(".zoom", null); zoomRef.current = null; };
+  }, [hasMap]);
+
+  // 県を開いた・切り替えた・全国に戻ったときは、指での拡大を解除してから県の拡大に任せる
+  useEffect(() => {
+    if (svgRef.current && zoomRef.current) select(svgRef.current).call(zoomRef.current.transform, zoomIdentity);
+  }, [pref]);
 
   useEffect(() => {
     if (!pref) return;
@@ -96,9 +131,9 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
       <div className="relative flex-1">
         {japan.error && <p className="p-6 text-sm">{japan.error}。README の「地図データの準備」を実行してください。</p>}
         {path && japan.fc && (
-          <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full touch-manipulation" role="img"
+          <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full touch-none" role="img"
             aria-label={selected ? `${selected.properties.prefName}の地図` : "日本地図"}>
-            <g style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.k})`, transformOrigin: "0 0", transition: "transform 600ms cubic-bezier(.3,.7,.2,1)" }}>
+            <g style={{ transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})`, transformOrigin: "0 0", transition: gesturing ? "none" : "transform 600ms cubic-bezier(.3,.7,.2,1)" }}>
               {japan.fc.features.map((f, i) => {
                 const code = f.properties.prefCode;
                 const isSel = code === pref;
@@ -106,8 +141,8 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
                   <path key={code} d={prefD[i]} vectorEffect="non-scaling-stroke"
                     fill={pref && !isSel ? "#eef2ef" : fillFor(stats.prefs[code] ?? 0, maxPref)}
                     stroke="var(--ink)" strokeWidth={isSel ? 1.5 : 0.6} strokeLinejoin="round"
-                    className={pref ? "" : "cursor-pointer"}
-                    onClick={pref ? undefined : () => openPref(code)}>
+                    className={isSel ? "" : "cursor-pointer"}
+                    onClick={() => { const next = prefTapTarget(code, pref); if (next) openPref(next); }}>
                     <title>{f.properties.prefName}{stats.prefs[code] ? ` ${stats.prefs[code]}枚` : ""}</title>
                   </path>
                 );
@@ -127,7 +162,7 @@ export function JapanMap({ stats, onReset, onLogout }: { stats: Stats; onReset?:
                 if (p.lat == null || p.lng == null) return null;
                 const xy = projection!([p.lng, p.lat]);
                 if (!xy) return null;
-                return <circle key={p.id} cx={xy[0]} cy={xy[1]} r={9 / t.k} fill="var(--print)" stroke="var(--ink)" strokeWidth={2.5 / t.k} pointerEvents="none" />;
+                return <circle key={p.id} cx={xy[0]} cy={xy[1]} r={9 / v.k} fill="var(--print)" stroke="var(--ink)" strokeWidth={2.5 / v.k} pointerEvents="none" />;
               })}
             </g>
           </svg>
