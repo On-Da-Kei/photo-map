@@ -1,4 +1,4 @@
-import { GetObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { assertSafeKey, type Storage } from "./types";
 
 /** Cloudflare R2（S3 互換）。バケットは非公開のまま、配信はアプリの認証付きルート経由 */
@@ -15,6 +15,12 @@ export class R2Storage implements Storage {
   async put(key: string, body: Buffer, contentType: string) {
     assertSafeKey(key);
     await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body, ContentType: contentType }));
+  }
+
+  async delete(key: string) {
+    assertSafeKey(key);
+    // S3 互換の削除は、ないキーでも成功を返す
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
   async get(key: string) {

@@ -53,3 +53,11 @@ test("書きこみが確定前に取り消されたら（容量不足など）�
   }
   expect(await db.get("q")).toBeUndefined();
 });
+
+test("delete で1件だけ消える", async () => {
+  const db = await openLocalDb();
+  await db.put(photo("a"));
+  await db.put(photo("b"));
+  await db.delete("a");
+  expect((await db.all()).map((p) => p.id)).toEqual(["b"]);
+});

@@ -49,7 +49,7 @@ export function DemoCity({ code }: { code: string }) {
           <Link href={`/?pref=${state.prefCode}`} className="text-sm underline underline-offset-4">{state.prefName}の地図にもどる</Link>
           <h1 className="mt-2 text-2xl font-bold">{state.cityName}</h1>
           <p className="dot mb-6 text-sm">{state.prefName}　{state.photos.length}枚</p>
-          {state.photos.length ? <Album photos={state.photos} /> : <p className="text-sm">この市区町村の写真はまだありません。</p>}
+          {state.photos.length ? <Album photos={state.photos} onRemoved={(ids) => setState({ ...state, photos: state.photos.filter((p) => !ids.includes(p.id)) })} /> : <p className="text-sm">この市区町村の写真はまだありません。</p>}
         </>
       )}
     </main>

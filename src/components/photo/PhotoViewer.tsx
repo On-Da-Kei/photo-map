@@ -5,7 +5,7 @@ import { isFilteredMode, modeLabel } from "@/lib/filter/heisei";
 import type { PhotoDTO } from "@/lib/photos/repo";
 import { SaveToDeviceButton } from "./SaveToDeviceButton";
 
-export function PhotoViewer({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) {
+export function PhotoViewer({ photo, onClose, onDelete }: { photo: PhotoDTO; onClose: () => void; onDelete?: () => void }) {
   const [original, setOriginal] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -35,10 +35,13 @@ export function PhotoViewer({ photo, onClose }: { photo: PhotoDTO; onClose: () =
         <img src={src} alt="" className="max-h-full max-w-full bg-print p-2 pb-6"
           onClick={(e) => e.stopPropagation()} />
       </div>
-      <p className="p-4 pb-[max(env(safe-area-inset-bottom),16px)] text-sm text-white/80">
-        {d.toLocaleString("ja-JP", { dateStyle: "long", timeStyle: "short" })}　{photo.userName}が撮影
-        {photo.cityName ? `　${photo.prefName}${photo.cityName}` : ""}
-      </p>
+      <div className="flex items-end justify-between gap-3 p-4 pb-[max(env(safe-area-inset-bottom),16px)]">
+        <p className="text-sm text-white/80">
+          {d.toLocaleString("ja-JP", { dateStyle: "long", timeStyle: "short" })}　{photo.userName}が撮影
+          {photo.cityName ? `　${photo.prefName}${photo.cityName}` : ""}
+        </p>
+        {onDelete && <button onClick={onDelete} className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs">削除</button>}
+      </div>
     </div>
   );
 }

@@ -21,6 +21,10 @@ export const apiStore: PhotoStore = {
     const { place } = await res.json();
     return { place: place ?? null };
   },
+  async remove(id) {
+    const res = await fetch(`/api/photos/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return res.ok;
+  },
   async setLocation(id, lat, lng) {
     const res = await fetch(`/api/photos/${id}`, { method: "PATCH", body: JSON.stringify({ lat, lng }) });
     if (!res.ok) return null;

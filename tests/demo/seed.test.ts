@@ -56,3 +56,16 @@ test("途中でサンプルの読みこみに失敗しても、次に開いた�
   await seedSamples(deps);
   expect((await (await openLocalDb()).all()).length).toBe(SAMPLES.length);
 });
+
+test("消したサンプルは開き直しても戻らず、「デモをリセット」で戻る", async () => {
+  const { createDemoStore } = await import("@/lib/demo/demoStore");
+  const m = new Map<string, string>();
+  globalThis.localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) } as unknown as Storage;
+  await seedSamples(deps);
+  const store = createDemoStore({ db: () => openLocalDb(), locate: async () => null, objectUrl: () => "blob:x" });
+  expect(await store.remove(SAMPLES[0].id)).toBe(true);
+  await seedSamples(deps);
+  expect((await (await openLocalDb()).all()).some((p) => p.id === SAMPLES[0].id)).toBe(false);
+  await resetDemo(deps);
+  expect((await (await openLocalDb()).all()).length).toBe(SAMPLES.length);
+});

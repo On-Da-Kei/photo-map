@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { assertSafeKey, type Storage } from "./types";
 
@@ -12,6 +12,12 @@ export class LocalStorage implements Storage {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, body);
     await writeFile(`${path}.meta.json`, JSON.stringify({ contentType }));
+  }
+
+  async delete(key: string) {
+    assertSafeKey(key);
+    const path = join(this.root, key);
+    await Promise.all([rm(path, { force: true }), rm(`${path}.meta.json`, { force: true })]);
   }
 
   async get(key: string) {

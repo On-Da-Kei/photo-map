@@ -84,3 +84,13 @@ test("地図データが読めず判定に失敗しても、写真は場所未�
   expect(await store.setLocation(p.id, 35.47, 139.63)).toEqual({ place: null });
   expect((await store.listUnlocated())[0].lat).toBe(35.47);
 });
+
+test("remove で消え、一覧と件数からも消える。ない写真は false", async () => {
+  const store = make();
+  await add(store, "2026-12-01T00:00:00Z", { lat: 35.46, lng: 139.62 });
+  const [p] = await store.listByCity("14100");
+  expect(await store.remove(p.id)).toBe(true);
+  expect(await store.listByCity("14100")).toEqual([]);
+  expect((await store.stats()).cities).toEqual({});
+  expect(await store.remove(p.id)).toBe(false);
+});

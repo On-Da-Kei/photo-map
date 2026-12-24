@@ -59,6 +59,13 @@ export async function getPhotoKeys(id: string) {
   return row ?? null;
 }
 
+/** 写真の記録を消し、消すべきファイルのキーを返す。見つからなければ null */
+export async function deletePhoto(id: string): Promise<string[] | null> {
+  const [row] = await sql<{ originalKey: string; filteredKey: string }[]>`
+    DELETE FROM photos WHERE id = ${id} RETURNING original_key AS "originalKey", filtered_key AS "filteredKey"`;
+  return row ? [row.originalKey, row.filteredKey] : null;
+}
+
 /** 見つからなければ false */
 export async function updateLocation(id: string, lat: number, lng: number, place: Place | null) {
   const res = await sql`

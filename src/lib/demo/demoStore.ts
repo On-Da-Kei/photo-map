@@ -2,6 +2,7 @@ import type { Place } from "@/lib/geo/locate";
 import type { PhotoDTO } from "@/lib/photos/repo";
 import type { PhotoStore, Stats } from "@/lib/photos/store";
 import type { LocalDb, LocalPhoto } from "./localDb";
+import { markSampleDeleted } from "./deletedSamples";
 
 type Deps = {
   db: () => Promise<LocalDb>;
@@ -53,6 +54,16 @@ export function createDemoStore({ db, locate, objectUrl }: Deps): PhotoStore {
         lat: coords?.lat ?? null, lng: coords?.lng ?? null, place, original, filtered, sample: false,
       });
       return { place };
+    },
+    async remove(id) {
+      const d = await db();
+      const p = await d.get(id);
+      if (!p) return false;
+      await d.delete(id);
+      // 消したサンプルが、開き直したときに入れ直されないようにする
+      if (p.sample) markSampleDeleted(id);
+      urls.delete(id);
+      return true;
     },
     async setLocation(id, lat, lng) {
       const d = await db();

@@ -36,3 +36,14 @@ test("setLocation は PATCH を送り、失敗時は null", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => json({}, 404)));
   expect(await apiStore.setLocation("abc", 26.2, 127.7)).toBeNull();
 });
+
+test("remove は DELETE を送り、成功なら true、失敗なら false", async () => {
+  const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetchMock);
+  expect(await apiStore.remove("abc")).toBe(true);
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+  expect(url).toBe("/api/photos/abc");
+  expect(init.method).toBe("DELETE");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 500 })));
+  expect(await apiStore.remove("abc")).toBe(false);
+});

@@ -18,6 +18,8 @@ export interface PhotoStore {
   add(p: NewPhoto): Promise<{ place: Place | null }>;
   /** null = 保存できなかった */
   setLocation(id: string, lat: number, lng: number): Promise<{ place: Place | null } | null>;
+  /** false = 消せなかった（もうない・通信できない） */
+  remove(id: string): Promise<boolean>;
 }
 
 let demoDb: Promise<LocalDb> | null = null;

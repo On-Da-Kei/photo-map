@@ -2,6 +2,7 @@ import { PRESETS, type PresetId } from "@/lib/filter/heisei";
 import { renderFiltered, renderOriginal, toJpeg } from "@/components/camera/capture";
 import { openLocalDb } from "./localDb";
 import { SAMPLES } from "./samples";
+import { clearDeletedSamples, deletedSamples } from "./deletedSamples";
 
 export const SAMPLE_NAME = "サンプル";
 
@@ -34,7 +35,7 @@ const browserDeps: SeedDeps = {
 /** 足りないサンプルだけを入れる（開き直しても増えず、途中で失敗した分は次に入れ直す） */
 export async function seedSamples(deps: SeedDeps = browserDeps): Promise<void> {
   const db = await openLocalDb();
-  const have = new Set((await db.all()).map((p) => p.id));
+  const have = new Set([...(await db.all()).map((p) => p.id), ...deletedSamples()]);
   for (const s of SAMPLES.filter((x) => !have.has(x.id))) {
     const takenAt = new Date(s.takenAt);
     const { original, filtered } = await deps.develop(await deps.fetchImage(s.file), s.filter, takenAt);
@@ -48,5 +49,6 @@ export async function seedSamples(deps: SeedDeps = browserDeps): Promise<void> {
 /** ゲストの写真を消して、サンプルだけの状態に戻す */
 export async function resetDemo(deps: SeedDeps = browserDeps): Promise<void> {
   await (await openLocalDb()).clear();
+  clearDeletedSamples();
   await seedSamples(deps);
 }

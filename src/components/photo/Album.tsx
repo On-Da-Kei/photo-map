@@ -1,13 +1,25 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { PhotoDTO } from "@/lib/photos/repo";
 import { photoFileName, saveManyToDevice } from "@/lib/photos/saveToDevice";
+import { getPhotoStore } from "@/lib/photos/store";
+import { removeMany } from "@/lib/photos/removeMany";
+import { ConfirmDelete } from "./ConfirmDelete";
 import { PhotoGrid } from "./PhotoGrid";
 import { PhotoViewer } from "./PhotoViewer";
 
-export function Album({ photos }: { photos: PhotoDTO[] }) {
+/** onRemoved を渡すと、消した写真をそこへ知らせる（デモ版）。渡さなければサーバーから読み直す（家族用） */
+export function Album({ photos: all, onRemoved }: { photos: PhotoDTO[]; onRemoved?: (ids: string[]) => void }) {
+  const router = useRouter();
+  // 消した写真は、読み直しを待たずにすぐ見えなくする
+  const [gone, setGone] = useState(new Set<string>());
+  const photos = all.filter((p) => !gone.has(p.id));
   const [open, setOpen] = useState<PhotoDTO | null>(null);
+  // 消す前の確認に出す写真
+  const [confirm, setConfirm] = useState<string[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
   // null のときは普通の表示、Set のときは選択モード
   const [selected, setSelected] = useState<Set<string> | null>(null);
   // iPhone は共有メニューをタップの直後にしか開けないので、選んだ時点で画像を読みこんでおく
@@ -57,6 +69,21 @@ export function Album({ photos }: { photos: PhotoDTO[] }) {
     }
   };
 
+  const remove = async (ids: string[]) => {
+    setDeleting(true);
+    const { removed, failed } = await removeMany(ids, (id) => getPhotoStore().remove(id));
+    setDeleting(false);
+    setConfirm(null);
+    setGone((g) => new Set([...g, ...removed]));
+    if (open && removed.includes(open.id)) setOpen(null);
+    if (removed.length) {
+      if (onRemoved) onRemoved(removed);
+      else router.refresh();
+    }
+    if (failed) setMessage(`${failed}枚を削除できませんでした`);
+    else exitSelect();
+  };
+
   return (
     <>
       <div className="mb-3 flex justify-end">
@@ -71,13 +98,20 @@ export function Album({ photos }: { photos: PhotoDTO[] }) {
       </div>
       {selected && (
         <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 bg-ink px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)] text-print">
-          <span className="text-sm" aria-live="polite">{message ?? (chosen.length ? `${chosen.length}枚を選択中` : "保存する写真をタップ")}</span>
-          <button onClick={save} disabled={!allReady} className="rounded bg-stamp px-4 py-2 text-sm font-bold text-black disabled:opacity-40">
-            {chosen.length > 0 && !allReady ? "読みこみ中…" : "写真に保存"}
-          </button>
+          <span className="text-sm" aria-live="polite">{message ?? (chosen.length ? `${chosen.length}枚を選択中` : "写真をタップして選ぶ")}</span>
+          <div className="flex gap-2">
+            <button onClick={() => setConfirm(chosen.map((p) => p.id))} disabled={!chosen.length}
+              className="rounded border border-print/40 px-3 py-2 text-sm disabled:opacity-40">
+              削除
+            </button>
+            <button onClick={save} disabled={!allReady} className="rounded bg-stamp px-4 py-2 text-sm font-bold text-black disabled:opacity-40">
+              {chosen.length > 0 && !allReady ? "読みこみ中…" : "写真に保存"}
+            </button>
+          </div>
         </div>
       )}
-      {open && <PhotoViewer photo={open} onClose={() => setOpen(null)} />}
+      {open && <PhotoViewer photo={open} onClose={() => setOpen(null)} onDelete={() => setConfirm([open.id])} />}
+      {confirm && <ConfirmDelete count={confirm.length} busy={deleting} onConfirm={() => remove(confirm)} onCancel={() => setConfirm(null)} />}
     </>
   );
 }

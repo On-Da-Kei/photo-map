@@ -18,6 +18,7 @@ export interface LocalDb {
   all(): Promise<LocalPhoto[]>;
   put(p: LocalPhoto): Promise<void>;
   get(id: string): Promise<LocalPhoto | undefined>;
+  delete(id: string): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -69,6 +70,7 @@ export async function openLocalDb(...args: [IDBFactory?]): Promise<LocalDb> {
     all: () => done(store("readonly").getAll() as IDBRequest<LocalPhoto[]>),
     get: (id) => done(store("readonly").get(id) as IDBRequest<LocalPhoto | undefined>),
     put: (p) => write((s) => s.put(p)),
+    delete: (id) => write((s) => s.delete(id)),
     clear: () => write((s) => s.clear()),
   };
 }

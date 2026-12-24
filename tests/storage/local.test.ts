@@ -22,3 +22,11 @@ test("存在しないキーは null", async () => {
 test("ディレクトリをさかのぼるキーは拒否", async () => {
   await expect(new LocalStorage(dir).put("../evil.jpg", Buffer.from([1]), "image/jpeg")).rejects.toThrow();
 });
+
+test("delete でファイルが消え、もう一度消してもエラーにならない", async () => {
+  const s = new LocalStorage(dir);
+  await s.put("photos/abc/original.jpg", Buffer.from([1]), "image/jpeg");
+  await s.delete("photos/abc/original.jpg");
+  expect(await s.get("photos/abc/original.jpg")).toBeNull();
+  await expect(s.delete("photos/abc/original.jpg")).resolves.toBeUndefined();
+});

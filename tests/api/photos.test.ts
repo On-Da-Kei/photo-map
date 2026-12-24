@@ -102,3 +102,30 @@ test("stats は県別・市別の枚数", async () => {
   await POST(form());
   expect(await (await GET_STATS()).json()).toEqual({ prefs: { "99": 1 }, cities: { "99001": 1 }, unlocated: 1 });
 });
+
+const { DELETE } = await import("@/app/api/photos/[id]/route");
+
+test("DELETE で写真の記録と画像ファイルが消え、一覧と件数からも消える", async () => {
+  const { id } = await (await POST(form({ lat: "35.05", lng: "139.05" }))).json();
+  const res = await DELETE(new Request(`http://t/api/photos/${id}`, { method: "DELETE" }), ctx(id));
+  expect(res.status).toBe(204);
+  expect(await storage.get(`photos/${id}/original.jpg`)).toBeNull();
+  expect(await storage.get(`photos/${id}/filtered.jpg`)).toBeNull();
+  expect(await (await get("city=99001")).json()).toEqual([]);
+  expect((await (await GET_STATS()).json()).cities).toEqual({});
+});
+
+test("ほかの人が撮った写真も消せる（2人で共有のアルバム）", async () => {
+  const { id } = await (await POST(form())).json();
+  const [u2] = await sql`INSERT INTO users (name, email, password_hash) VALUES ('ちー', 'c@x.jp', 'x') RETURNING id`;
+  session.current = { userId: u2.id, name: "ちー" };
+  expect((await DELETE(new Request(`http://t/api/photos/${id}`, { method: "DELETE" }), ctx(id))).status).toBe(204);
+});
+
+test("DELETE はログインなしなら 401、ない写真や不正な id は 404", async () => {
+  const { id } = await (await POST(form())).json();
+  expect((await DELETE(new Request("http://t", { method: "DELETE" }), ctx(crypto.randomUUID()))).status).toBe(404);
+  expect((await DELETE(new Request("http://t", { method: "DELETE" }), ctx("not-a-uuid"))).status).toBe(404);
+  session.current = null;
+  expect((await DELETE(new Request("http://t", { method: "DELETE" }), ctx(id))).status).toBe(401);
+});
