@@ -5,17 +5,17 @@ import { resetDb } from "../setup-db";
 
 beforeEach(async () => {
   await resetDb();
-  await upsertUsers(parseAppUsers("けい:kei@example.com:pass1,つま:tsuma@example.com:pass2"));
+  await upsertUsers(parseAppUsers("おっと:otto@example.com:pass1,つま:tsuma@example.com:pass2"));
 });
 
 test("正しいパスワードなら {id, name}", async () => {
-  const u = await verifyCredentials("kei@example.com", "pass1");
-  expect(u).toMatchObject({ name: "けい" });
+  const u = await verifyCredentials("otto@example.com", "pass1");
+  expect(u).toMatchObject({ name: "おっと" });
   expect(u?.id).toMatch(/^[0-9a-f-]{36}$/);
 });
 
 test("間違ったパスワードなら null", async () => {
-  expect(await verifyCredentials("kei@example.com", "nope")).toBeNull();
+  expect(await verifyCredentials("otto@example.com", "nope")).toBeNull();
 });
 
 test("存在しない email なら null", async () => {
@@ -27,8 +27,8 @@ test("parseAppUsers はパスワードに : を含んでも壊れない", () => 
 });
 
 test("セッショントークンは往復でき、改ざんされたら null", async () => {
-  const t = await createSessionToken({ userId: "u1", name: "けい" });
-  expect(await readSessionToken(t)).toMatchObject({ userId: "u1", name: "けい" });
+  const t = await createSessionToken({ userId: "u1", name: "おっと" });
+  expect(await readSessionToken(t)).toMatchObject({ userId: "u1", name: "おっと" });
   expect(await readSessionToken(t.slice(0, -2) + "xx")).toBeNull();
   expect(await readSessionToken(undefined)).toBeNull();
 });

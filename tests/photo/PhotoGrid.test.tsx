@@ -7,7 +7,7 @@ import { PhotoGrid, groupByMonth } from "@/components/photo/PhotoGrid";
 import type { PhotoDTO } from "@/lib/photos/repo";
 
 const photo = (id: string, takenAt: string): PhotoDTO => ({
-  id, takenAt, userName: "けい", filter: "compact", lat: null, lng: null, prefCode: null, cityCode: null,
+  id, takenAt, userName: "おっと", filter: "compact", lat: null, lng: null, prefCode: null, cityCode: null,
   cityName: null, prefName: null, videoUrl: null, durationMs: null, imageUrl: `/api/photos/${id}/image`, originalUrl: `/api/photos/${id}/image?v=original`,
 });
 

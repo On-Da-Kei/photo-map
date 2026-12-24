@@ -16,6 +16,7 @@
   <img src="docs/screenshots/pref.jpg" width="200" alt="東京都を拡大。撮った区にピン">
   <img src="docs/screenshots/album.jpg" width="200" alt="渋谷区のアルバム">
   <img src="docs/screenshots/photo.jpg" width="200" alt="夜フラッシュ風に仕上がった写真と日付スタンプ">
+  <img src="docs/screenshots/camera.jpg" width="200" alt="カメラ画面。コンデジ風のプレビューと写真／動画の切り替え">
 </p>
 
 ## できること

@@ -23,8 +23,8 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 beforeEach(async () => {
   await resetDb();
   await insertSquare("99001");
-  const [u] = await sql`INSERT INTO users (name, email, password_hash) VALUES ('けい', 'k@x.jp', 'x') RETURNING id`;
-  session.current = { userId: u.id, name: "けい" };
+  const [u] = await sql`INSERT INTO users (name, email, password_hash) VALUES ('おっと', 'k@x.jp', 'x') RETURNING id`;
+  session.current = { userId: u.id, name: "おっと" };
 });
 
 const jpeg = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" });
@@ -56,7 +56,7 @@ test("lat/lng なしなら place は null で、場所未設定一覧に出る",
   expect(place).toBeNull();
   const list = await (await get("unlocated=1")).json();
   expect(list.map((p: { id: string }) => p.id)).toEqual([id]);
-  expect(list[0]).toMatchObject({ userName: "けい", imageUrl: `/api/photos/${id}/image` });
+  expect(list[0]).toMatchObject({ userName: "おっと", imageUrl: `/api/photos/${id}/image` });
 });
 
 test("PATCH で場所を設定すると、場所未設定から消えて市の一覧に出る", async () => {
@@ -118,8 +118,8 @@ test("DELETE で写真の記録と画像ファイルが消え、一覧と件数�
 
 test("ほかの人が撮った写真も消せる（2人で共有のアルバム）", async () => {
   const { id } = await (await POST(form())).json();
-  const [u2] = await sql`INSERT INTO users (name, email, password_hash) VALUES ('ちー', 'c@x.jp', 'x') RETURNING id`;
-  session.current = { userId: u2.id, name: "ちー" };
+  const [u2] = await sql`INSERT INTO users (name, email, password_hash) VALUES ('つま', 'c@x.jp', 'x') RETURNING id`;
+  session.current = { userId: u2.id, name: "つま" };
   expect((await DELETE(new Request(`http://t/api/photos/${id}`, { method: "DELETE" }), ctx(id))).status).toBe(204);
 });
 
