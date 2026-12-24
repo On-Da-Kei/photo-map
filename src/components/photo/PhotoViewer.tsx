@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PRESETS, type PresetId } from "@/lib/filter/heisei";
+import { isFilteredMode, modeLabel } from "@/lib/filter/heisei";
 import type { PhotoDTO } from "@/lib/photos/repo";
 
 export function PhotoViewer({ photo, onClose }: { photo: PhotoDTO; onClose: () => void }) {
@@ -13,14 +13,17 @@ export function PhotoViewer({ photo, onClose }: { photo: PhotoDTO; onClose: () =
   }, [onClose]);
 
   const d = new Date(photo.takenAt);
-  const filterLabel = PRESETS[photo.filter as PresetId]?.label ?? photo.filter;
+  const filterLabel = modeLabel(photo.filter);
   return (
     <div role="dialog" aria-modal="true" aria-label="写真" className="fixed inset-0 z-50 flex flex-col bg-black/90 text-white">
       <div className="flex items-center justify-between p-4 pt-[max(env(safe-area-inset-top),16px)]">
         <button onClick={onClose} className="text-sm">とじる</button>
-        <button onClick={() => setOriginal((v) => !v)} className="rounded-full bg-white/15 px-3 py-1 text-xs">
-          {original ? `${filterLabel}で見る` : "元の写真を見る"}
-        </button>
+        {/* 「きれい」は元の写真しかないので切り替えを出さない */}
+        {isFilteredMode(photo.filter) && (
+          <button onClick={() => setOriginal((v) => !v)} className="rounded-full bg-white/15 px-3 py-1 text-xs">
+            {original ? `${filterLabel}で見る` : "元の写真を見る"}
+          </button>
+        )}
       </div>
       <div className="flex flex-1 items-center justify-center p-2" onClick={onClose}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

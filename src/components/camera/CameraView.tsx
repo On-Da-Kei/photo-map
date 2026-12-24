@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PRESETS, type PresetId } from "@/lib/filter/heisei";
+import { isFilteredMode, MODES, PRESETS, type ModeId } from "@/lib/filter/heisei";
 import { getPhotoStore } from "@/lib/photos/store";
 import { renderFiltered, renderOriginal, toJpeg } from "./capture";
 import { useGeolocation } from "./useGeolocation";
@@ -16,7 +16,7 @@ export function CameraView() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [preset, setPreset] = useState<PresetId>("compact");
+  const [preset, setPreset] = useState<ModeId>("compact");
   const presetRef = useRef(preset);
   useEffect(() => {
     presetRef.current = preset;
@@ -62,8 +62,11 @@ export function CameraView() {
       const v = videoRef.current, out = previewRef.current;
       if (!v || !out || v.readyState < 2 || !v.videoWidth || now - last < PREVIEW_INTERVAL_MS) return;
       last = now;
+      // 「きれい」はカメラの映像をそのまま見せるので、フィルターの計算をしない
+      const mode = presetRef.current;
+      if (!isFilteredMode(mode)) return;
       try {
-        renderFiltered(v, v.videoWidth, v.videoHeight, PRESETS[presetRef.current].params, new Date(), PREVIEW_EDGE, frame++, { low, out });
+        renderFiltered(v, v.videoWidth, v.videoHeight, PRESETS[mode].params, new Date(), PREVIEW_EDGE, frame++, { low, out });
       } catch {
         // 一時的に描けないフレームは飛ばす
       }
@@ -77,10 +80,9 @@ export function CameraView() {
     setResult(null);
     try {
       const takenAt = new Date();
-      const [original, filtered] = await Promise.all([
-        toJpeg(renderOriginal(src, w, h)),
-        toJpeg(renderFiltered(src, w, h, PRESETS[preset].params, takenAt)),
-      ]);
+      const original = await toJpeg(renderOriginal(src, w, h));
+      // 「きれい」はフィルターも日付も付けず、元の写真をそのまま表示用にも使う
+      const filtered = isFilteredMode(preset) ? await toJpeg(renderFiltered(src, w, h, PRESETS[preset].params, takenAt)) : original;
       const { place } = await getPhotoStore().add({ original, filtered, filter: preset, takenAt, coords });
       setResult({ kind: "saved", place: place ? place.cityName : null });
     } catch (e) {
@@ -113,11 +115,12 @@ export function CameraView() {
 
       <div className="relative flex flex-1 items-center justify-center overflow-hidden">
         {/* display:none だと iOS Safari がフレームを更新しないことがあるので、見えない大きさで置いておく */}
-        <video ref={videoRef} playsInline muted autoPlay aria-hidden className="pointer-events-none absolute h-px w-px opacity-0" />
+        <video ref={videoRef} playsInline muted autoPlay aria-hidden
+          className={!cameraError && !isFilteredMode(preset) ? "max-h-full max-w-full object-contain" : "pointer-events-none absolute h-px w-px opacity-0"} />
         {cameraError ? (
           <p className="max-w-xs px-6 text-center text-sm leading-relaxed text-white/80">{cameraError}</p>
         ) : (
-          <canvas ref={previewRef} className="max-h-full max-w-full object-contain" aria-label="フィルターがかかったプレビュー" />
+          <canvas ref={previewRef} className={isFilteredMode(preset) ? "max-h-full max-w-full object-contain" : "hidden"} aria-label="フィルターがかかったプレビュー" />
         )}
         {result && (
           <div role="status" className="absolute inset-x-4 bottom-4 rounded-lg bg-print p-4 text-ink shadow-lg">
@@ -137,11 +140,11 @@ export function CameraView() {
       </div>
 
       <footer className="flex flex-col items-center gap-4 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">
-        <div className="flex gap-2" role="radiogroup" aria-label="フィルター">
-          {(Object.keys(PRESETS) as PresetId[]).map((id) => (
+        <div className="flex gap-2" role="radiogroup" aria-label="撮影モード">
+          {MODES.map(({ id, label }) => (
             <button key={id} role="radio" aria-checked={preset === id} onClick={() => setPreset(id)}
               className={`rounded-full px-3 py-1 text-sm ${preset === id ? "bg-stamp text-black" : "bg-white/10 text-white/80"}`}>
-              {PRESETS[id].label}
+              {label}
             </button>
           ))}
         </div>

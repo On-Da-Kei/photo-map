@@ -26,6 +26,22 @@ export const PRESETS: Record<PresetId, { label: string; params: FilterParams }> 
   },
 };
 
+/** 撮影モード：平成フィルター3種と、フィルターも日付も付けない「きれい」 */
+export type ModeId = PresetId | "clear";
+export const MODES: { id: ModeId; label: string }[] = [
+  ...(Object.keys(PRESETS) as PresetId[]).map((id) => ({ id, label: PRESETS[id].label })),
+  { id: "clear", label: "きれい" },
+];
+
+export function isFilteredMode(id: string): id is PresetId {
+  return id in PRESETS;
+}
+
+/** 保存されている写真のモード名を表示用にする（古い値・知らない値はそのまま出す） */
+export function modeLabel(id: string): string {
+  return MODES.find((m) => m.id === id)?.label ?? id;
+}
+
 function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
